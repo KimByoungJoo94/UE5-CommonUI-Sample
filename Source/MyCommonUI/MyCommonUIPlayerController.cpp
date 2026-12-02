@@ -1,4 +1,4 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+﻿// Copyright Epic Games, Inc. All Rights Reserved.
 
 
 #include "MyCommonUIPlayerController.h"
@@ -86,6 +86,11 @@ void AMyCommonUIPlayerController::ReceivedPlayer()
 	Super::ReceivedPlayer();
 
 	const UEnhancedInputLocalPlayerSubsystem* InputSubsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
+	if (InputSubsystem == nullptr)
+	{
+		return;
+	}
+
 	if (UEnhancedInputUserSettings* UserSettings = InputSubsystem->GetUserSettings())
 	{
 		for (UInputMappingContext* CurrentContext : DefaultMappingContexts)

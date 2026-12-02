@@ -1,4 +1,4 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+﻿// Copyright Epic Games, Inc. All Rights Reserved.
 
 #pragma once
 
@@ -65,6 +65,9 @@ protected:
 	bool ShouldUseTouchControls() const;
 
 	/* MC 기본 템플릿과 구분 */
+public:
+	UMCRootLayout* GetRootLayout() const { return RootLayout; }
+
 protected:
 	virtual void ReceivedPlayer() override;
 

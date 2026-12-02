@@ -1,4 +1,4 @@
-#include "Subsystem/MCGameDataSubsystem.h"
+﻿#include "Subsystem/MCGameDataSubsystem.h"
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "CommonUITypes.h"

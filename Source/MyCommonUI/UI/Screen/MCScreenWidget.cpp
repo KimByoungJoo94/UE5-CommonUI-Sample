@@ -1,4 +1,4 @@
-#include "UI/Screen/MCScreenWidget.h"
+﻿#include "UI/Screen/MCScreenWidget.h"
 #include "CommonActivatableWidgetSwitcher.h"
 #include "CommonButtonBase.h"
 #include "CommonInputModeTypes.h"
@@ -13,6 +13,7 @@ UMCScreenWidget::UMCScreenWidget(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer)
 {
 	bIsBackHandler = true;
+	bAutoRestoreFocus = true;
 }
 
 TOptional<FUIInputConfig> UMCScreenWidget::GetDesiredInputConfig() const

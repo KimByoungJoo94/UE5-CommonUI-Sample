@@ -1,4 +1,4 @@
-#include "UI/Parts/MCTabButton.h"
+ï»¿#include "UI/Parts/MCTabButton.h"
 
 #include "Components/TextBlock.h"
 
@@ -20,6 +20,6 @@ void UMCTabButton::NativePreConstruct()
 	}
 	else
 	{
-		// µ¥ÀÌÅÍÅ×ÀÌºí ¹× ¾ğ¾î ¼³Á¤À¸·Î È®Àå ¿¹Á¤
+		// ë°ì´í„°í…Œì´ë¸” ë° ì–¸ì–´ ì„¤ì •ìœ¼ë¡œ í™•ì¥ ì˜ˆì •
 	}
 }
