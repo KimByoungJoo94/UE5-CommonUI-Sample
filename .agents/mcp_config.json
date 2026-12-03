@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "unreal-mcp": {
+      "command": "C:/Users/kbj94/AppData/Local/Programs/Python/Python312/python.exe",
+      "args": [
+        "-u",
+        "D:/MyGithub/UE5-CommonUI-Sample/.agents/unreal_mcp_bridge.py",
+        "http://127.0.0.1:8000/mcp"
+      ]
+    }
+  }
+}

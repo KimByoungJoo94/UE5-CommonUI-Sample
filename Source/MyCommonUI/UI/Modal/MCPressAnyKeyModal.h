@@ -7,8 +7,8 @@
 class FMCKeyInputPreProcessor;
 class UCommonBoundActionBar;
 
-DECLARE_MULTICAST_DELEGATE_OneParam(FOnMCKeySelected, FKey);
-DECLARE_MULTICAST_DELEGATE(FOnMCKeySelectionCanceled);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnKeySelected, FKey);
+DECLARE_MULTICAST_DELEGATE(FOnKeySelectionCanceled);
 
 // 키보드·마우스 키 바인딩 변경 시 다음 입력 키 하나를 가로채서 전달하는 모달 팝업 위젯
 UCLASS(Abstract, Blueprintable)
@@ -22,8 +22,8 @@ public:
 	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;
 
 public:
-	FOnMCKeySelected OnKeySelected;
-	FOnMCKeySelectionCanceled OnKeySelectionCanceled;
+	FOnKeySelected OnKeySelected;
+	FOnKeySelectionCanceled OnKeySelectionCanceled;
 
 protected:
 	virtual void NativeOnActivated() override;

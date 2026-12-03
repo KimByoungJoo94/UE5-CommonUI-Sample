@@ -25,6 +25,7 @@ protected:
 
 private:
 	void OnTabSelectionChanged(UCommonButtonBase* InSelectedButton, int32 InTabIndex);
+	void OnPanelTransitioningChanged(bool bIsTransitioning);
 	void OnPreviousTabAction();
 	void OnNextTabAction();
 

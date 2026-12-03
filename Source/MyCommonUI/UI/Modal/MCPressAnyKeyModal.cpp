@@ -111,8 +111,8 @@ public:
 	}
 
 public:
-	FOnMCKeySelected OnKeySelected;
-	FOnMCKeySelectionCanceled OnKeySelectionCanceled;
+	FOnKeySelected OnKeySelected;
+	FOnKeySelectionCanceled OnKeySelectionCanceled;
 
 private:
 	bool IsMouseOverPassthroughWidget(const FPointerEvent& InMouseEvent) const

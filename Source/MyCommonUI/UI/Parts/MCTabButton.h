@@ -3,7 +3,7 @@
 #include "CommonButtonBase.h"
 #include "MCTabButton.generated.h"
 
-class UTextBlock;
+class UCommonTextBlock;
 
 UCLASS(Abstract, Blueprintable)
 class MYCOMMONUI_API UMCTabButton : public UCommonButtonBase
@@ -12,10 +12,14 @@ class MYCOMMONUI_API UMCTabButton : public UCommonButtonBase
 
 protected:
 	virtual void NativePreConstruct() override;
+	virtual void NativeOnCurrentTextStyleChanged() override;
+
+private:
+	void ApplyLabelTextStyle();
 
 private:
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> LabelText;
+	TObjectPtr<UCommonTextBlock> LabelText;
 
 	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
 	FText ButtonLabel;

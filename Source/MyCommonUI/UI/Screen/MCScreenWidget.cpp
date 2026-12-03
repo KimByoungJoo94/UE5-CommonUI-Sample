@@ -49,6 +49,7 @@ void UMCScreenWidget::NativeConstruct()
 	TabButtonGroup = NewObject<UCommonButtonGroupBase>(this);
 	for (UCommonButtonBase* TabButton : TabButtonArray)
 	{
+		TabButton->SetIsFocusable(false);
 		TabButton->SetIsSelectable(true);
 		TabButton->SetIsToggleable(false);
 		TabButton->SetIsSelected(false, false);
@@ -56,6 +57,7 @@ void UMCScreenWidget::NativeConstruct()
 	}
 
 	TabButtonGroup->NativeOnSelectedButtonBaseChanged.AddUObject(this, &ThisClass::OnTabSelectionChanged);
+	PanelSwitcher->OnTransitioningChanged.AddUObject(this, &ThisClass::OnPanelTransitioningChanged);
 	TabButtonGroup->SelectButtonAtIndex(0, false);
 	TabButtonGroup->SetSelectionRequired(true);
 
@@ -80,6 +82,11 @@ void UMCScreenWidget::NativeDestruct()
 	PreviousTabActionHandle.Unregister();
 	NextTabActionHandle.Unregister();
 
+	if (PanelSwitcher)
+	{
+		PanelSwitcher->OnTransitioningChanged.RemoveAll(this);
+	}
+
 	if (TabButtonGroup)
 	{
 		TabButtonGroup->NativeOnSelectedButtonBaseChanged.RemoveAll(this);
@@ -92,11 +99,12 @@ void UMCScreenWidget::NativeDestruct()
 
 UWidget* UMCScreenWidget::NativeGetDesiredFocusTarget() const
 {
-	if (TabButtonGroup)
+	if (PanelSwitcher)
 	{
-		if (UCommonButtonBase* SelectedTab = TabButtonGroup->GetSelectedButtonBase())
+		const UCommonActivatableWidget* ActivePanel = Cast<UCommonActivatableWidget>(PanelSwitcher->GetActiveWidget());
+		if (ActivePanel && ActivePanel->IsActivated())
 		{
-			return SelectedTab;
+			return ActivePanel->GetDesiredFocusTarget();
 		}
 	}
 
@@ -108,6 +116,26 @@ void UMCScreenWidget::OnTabSelectionChanged(UCommonButtonBase* InSelectedButton,
 	if (InSelectedButton && PanelSwitcher && PanelSwitcher->GetChildAt(InTabIndex))
 	{
 		PanelSwitcher->SetActiveWidgetIndex(InTabIndex);
+	}
+}
+
+void UMCScreenWidget::OnPanelTransitioningChanged(bool bIsTransitioning)
+{
+	if (bIsTransitioning || IsActivated() == false || PanelSwitcher == nullptr)
+	{
+		return;
+	}
+
+	const UCommonActivatableWidget* ActivePanel = Cast<UCommonActivatableWidget>(PanelSwitcher->GetActiveWidget());
+	APlayerController* OwningPlayer = GetOwningPlayer();
+	if (ActivePanel == nullptr || ActivePanel->IsActivated() == false || OwningPlayer == nullptr)
+	{
+		return;
+	}
+
+	if (UWidget* FocusTarget = ActivePanel->GetDesiredFocusTarget())
+	{
+		FocusTarget->SetUserFocus(OwningPlayer);
 	}
 }
 
