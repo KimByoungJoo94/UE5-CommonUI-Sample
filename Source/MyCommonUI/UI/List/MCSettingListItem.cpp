@@ -1,7 +1,7 @@
 ﻿#include "UI/List/MCSettingListItem.h"
 #include "CommonTextBlock.h"
 #include "Components/ListView.h"
-#include "DataTable/MCSettingTableRowData.h"
+#include "Data/DataTable/MCSettingTableRowData.h"
 #include "Engine/GameInstance.h"
 #include "Subsystem/MCGameDataSubsystem.h"
 #include "UI/List/MCSettingListItemData.h"

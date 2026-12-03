@@ -2,7 +2,7 @@
 #include "CommonInputBaseTypes.h"
 #include "CommonTextBlock.h"
 #include "Components/Image.h"
-#include "DataTable/MCSettingTableRowData.h"
+#include "Data/DataTable/MCSettingTableRowData.h"
 #include "Engine/LocalPlayer.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameplayTagContainer.h"
@@ -35,7 +35,8 @@ void UMCSettingListItem_KeyBinding::NativeOnClicked()
 	Super::NativeOnClicked();
 
 	const FMCSettingTableRowData* SettingTableRowData = GetSettingTableRowData();
-	if (SettingTableRowData == nullptr || SettingTableRowData->Type != EMCSettingType::KeyboardMouse || SettingTableRowData->InputMappingName.IsNone())
+	if (SettingTableRowData == nullptr || SettingTableRowData->TabType != EMCSettingTabType::KeyboardMouse
+		|| SettingTableRowData->EntryType != EMCSettingEntryType::KeyBinding || SettingTableRowData->InputMappingName.IsNone())
 	{
 		return;
 	}
@@ -90,7 +91,8 @@ void UMCSettingListItem_KeyBinding::UpdateKey()
 	const UEnhancedInputUserSettings* UserSettings = InputSubsystem ? InputSubsystem->GetUserSettings() : nullptr;
 
 	const FPlayerKeyMapping* KeyMapping = nullptr;
-	if (SettingTableRowData && SettingTableRowData->InputMappingName.IsNone() == false && UserSettings)
+	if (SettingTableRowData && SettingTableRowData->EntryType == EMCSettingEntryType::KeyBinding
+		&& SettingTableRowData->InputMappingName.IsNone() == false && UserSettings)
 	{
 		KeyMapping = UserSettings->FindCurrentMappingForSlot(SettingTableRowData->InputMappingName, EPlayerMappableKeySlot::First);
 	}
@@ -156,7 +158,8 @@ void UMCSettingListItem_KeyBinding::OnModalKeySelected(FKey InSelectedKey)
 	}
 
 	const FMCSettingTableRowData* SettingTableRowData = GetSettingTableRowData();
-	if (SettingTableRowData == nullptr || SettingTableRowData->Type != EMCSettingType::KeyboardMouse || SettingTableRowData->InputMappingName.IsNone())
+	if (SettingTableRowData == nullptr || SettingTableRowData->TabType != EMCSettingTabType::KeyboardMouse
+		|| SettingTableRowData->EntryType != EMCSettingEntryType::KeyBinding || SettingTableRowData->InputMappingName.IsNone())
 	{
 		return;
 	}

@@ -1,8 +1,11 @@
 ﻿#include "UI/Panel/MCSettingPanel.h"
 #include "CommonListView.h"
 #include "CommonTextBlock.h"
+#include "MyCommonUI.h"
 #include "Subsystem/MCGameDataSubsystem.h"
+#include "UI/List/MCSettingListItem.h"
 #include "UI/List/MCSettingListItemData.h"
+#include "Data/DataAsset/MCSettingEntryWidgetDataAsset.h"
 
 void UMCSettingPanel::NativeConstruct()
 {
@@ -10,6 +13,7 @@ void UMCSettingPanel::NativeConstruct()
 
 	if (SettingList)
 	{
+		SettingList->OnGetEntryClassForItem().BindUObject(this, &ThisClass::OnSettingListGetEntryClassForItem);
 		OnSettingListItemSelectionChangedHandle = SettingList->OnItemSelectionChanged().AddUObject(this, &ThisClass::OnSettingListItemSelectionChanged);
 	}
 }
@@ -18,6 +22,7 @@ void UMCSettingPanel::NativeDestruct()
 {
 	if (SettingList)
 	{
+		SettingList->OnGetEntryClassForItem().Unbind();
 		SettingList->OnItemSelectionChanged().Remove(OnSettingListItemSelectionChangedHandle);
 	}
 
@@ -43,7 +48,7 @@ UWidget* UMCSettingPanel::NativeGetDesiredFocusTarget() const
 
 void UMCSettingPanel::UpdateSettingList()
 {
-	if (SettingList == nullptr || SettingType == EMCSettingType::None)
+	if (SettingList == nullptr || SettingType == EMCSettingTabType::None)
 	{
 		return;
 	}
@@ -61,10 +66,12 @@ void UMCSettingPanel::UpdateSettingList()
 				SettingDataTable->ForeachRow<FMCSettingTableRowData>(TEXT("UMCSettingPanel::NativeOnActivated"),
 					[this, &RowOrderArray](const FName& InRowName, const FMCSettingTableRowData& InRowData)
 					{
-						if (InRowData.Type == SettingType)
+						if (InRowData.TabType != SettingType)
 						{
-							RowOrderArray.Emplace(InRowName, InRowData.DisplayOrder);
+							return;
 						}
+
+						RowOrderArray.Emplace(InRowName, InRowData.DisplayOrder);
 					});
 
 				RowOrderArray.Sort([](const TPair<FName, int32>& InLeft, const TPair<FName, int32>& InRight)
@@ -88,6 +95,25 @@ void UMCSettingPanel::UpdateSettingList()
 			}
 		}
 	}
+}
+
+TSubclassOf<UUserWidget> UMCSettingPanel::OnSettingListGetEntryClassForItem(UObject* InListItemObject) const
+{
+	if (const UMCSettingListItemData* SettingListItemData = Cast<UMCSettingListItemData>(InListItemObject))
+	{
+		if (const FMCSettingTableRowData* SettingTableRowData = SettingListItemData->RowHandle.GetRow<FMCSettingTableRowData>(TEXT("UMCSettingPanel::GetEntryClassForItem")))
+		{
+			if (const UMCGameDataSubsystem* GameDataSubsystem = UGameInstance::GetSubsystem<UMCGameDataSubsystem>(GetGameInstance()))
+			{
+				if (const UMCSettingEntryWidgetDataAsset* SettingEntryWidgetDataAsset = GameDataSubsystem->GetDataAsset<UMCSettingEntryWidgetDataAsset>())
+				{
+					return SettingEntryWidgetDataAsset->GetEntryWidgetClass(SettingTableRowData->EntryType);
+				}
+			}
+		}
+	}
+
+	return nullptr;
 }
 
 void UMCSettingPanel::OnSettingListItemSelectionChanged(UObject* InListItemObject)

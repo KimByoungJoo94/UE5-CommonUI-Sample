@@ -1,8 +1,11 @@
 ﻿#pragma once
 
+#include "Engine/DataAsset.h"
 #include "Engine/DataTable.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "MCGameDataSubsystem.generated.h"
+
+class IAssetRegistry;
 
 UCLASS()
 class MYCOMMONUI_API UMCGameDataSubsystem : public UGameInstanceSubsystem
@@ -14,6 +17,15 @@ public:
 	virtual void Deinitialize() override;
 
 public:
+	template <typename T>
+	const T* GetDataAsset() const
+	{
+		static_assert(TIsDerivedFrom<T, UDataAsset>::IsDerived, "T must derive from UDataAsset.");
+
+		const TObjectPtr<UDataAsset>* FoundAsset = AssetMap.Find(T::StaticClass());
+		return FoundAsset ? Cast<T>(FoundAsset->Get()) : nullptr;
+	}
+
 	template <typename T>
 	const UDataTable* GetDataTable() const
 	{
@@ -42,6 +54,13 @@ public:
 	}
 
 private:
+	void RegisterDataTables(IAssetRegistry& InAssetRegistry);
+	void RegisterDataAssets(IAssetRegistry& InAssetRegistry);
+
+private:
 	UPROPERTY(Transient)
 	TMap<TObjectPtr<const UScriptStruct>, TObjectPtr<UDataTable>> DataTableMap;
+
+	UPROPERTY(Transient)
+	TMap<TObjectPtr<const UClass>, TObjectPtr<UDataAsset>> AssetMap;
 };

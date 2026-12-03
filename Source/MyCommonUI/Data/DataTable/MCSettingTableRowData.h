@@ -1,0 +1,70 @@
+﻿#pragma once
+
+#include "Engine/DataTable.h"
+#include "MCSettingTableRowData.generated.h"
+
+UENUM()
+enum class EMCSettingTabType : uint8
+{
+	None,
+	KeyboardMouse UMETA(DisplayName = "Keyboard and Mouse"),
+	Gamepad
+};
+
+UENUM()
+enum class EMCSettingEntryType : uint8
+{
+	KeyBinding,
+	Slider
+};
+
+USTRUCT(BlueprintType)
+struct MYCOMMONUI_API FMCSettingSliderParam
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
+	float MinValue = 0.0f;
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
+	float MaxValue = 1.0f;
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
+	float StepSize = 0.05f;
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
+	float DefaultValue = 0.5f;
+};
+
+USTRUCT(BlueprintType)
+struct MYCOMMONUI_API FMCSettingTableRowData : public FTableRowBase
+{
+	GENERATED_BODY()
+
+public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(FDataValidationContext& Context) const override;
+#endif
+
+public:
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
+	EMCSettingTabType TabType = EMCSettingTabType::None;
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
+	EMCSettingEntryType EntryType = EMCSettingEntryType::KeyBinding;
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI", meta = (MultiLine = true))
+	FText Description;
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
+	int32 DisplayOrder = 0;
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI", meta = (EditCondition = "EntryType == EMCSettingEntryType::KeyBinding", EditConditionHides))
+	FName InputMappingName = NAME_None;
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI", meta = (EditCondition = "EntryType == EMCSettingEntryType::Slider", EditConditionHides))
+	FMCSettingSliderParam SliderParam;
+};

@@ -1,11 +1,12 @@
 ﻿#pragma once
 
 #include "UI/Panel/MCPanelWidget.h"
-#include "DataTable/MCSettingTableRowData.h"
+#include "Data/DataTable/MCSettingTableRowData.h"
 #include "MCSettingPanel.generated.h"
 
 class UCommonListView;
 class UCommonTextBlock;
+class UMCSettingListItem;
 
 UCLASS(Abstract, Blueprintable)
 class MYCOMMONUI_API UMCSettingPanel : public UMCPanelWidget
@@ -21,10 +22,14 @@ protected:
 	void UpdateSettingList();
 	
 	void OnSettingListItemSelectionChanged(UObject* InListItemObject);
-
+	TSubclassOf<UUserWidget> OnSettingListGetEntryClassForItem(UObject* InListItemObject) const;
+	
 private:
 	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
-	EMCSettingType SettingType = EMCSettingType::None;
+	EMCSettingTabType SettingType = EMCSettingTabType::None;
+
+	UPROPERTY(EditDefaultsOnly, Category = "MyCommonUI")
+	TMap<EMCSettingEntryType, TSubclassOf<UMCSettingListItem>> EntryWidgetMap;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UCommonListView> SettingList;
@@ -34,4 +39,5 @@ private:
 
 private:
 	FDelegateHandle OnSettingListItemSelectionChangedHandle;
+	FDelegateHandle OnSettingListGetEntryClassForItemHandle;
 };

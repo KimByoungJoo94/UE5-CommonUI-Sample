@@ -1,12 +1,27 @@
 ﻿#include "Subsystem/MCGameDataSubsystem.h"
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
-#include "CommonUITypes.h"
 #include "MyCommonUI.h"
 
 namespace
 {
 	const FName DataTableDirectory(TEXT("/Game/MyCommonUI/Data/DataTable/Registered"));
+	const FName DataAssetDirectory(TEXT("/Game/MyCommonUI/Data/DataAsset"));
+
+	void FindAssetsInDirectory(IAssetRegistry& InAssetRegistry, FName InDirectory, const UClass& InAssetClass, TArray<FAssetData>& OutAssetDataArray)
+	{
+#if WITH_EDITOR
+		InAssetRegistry.ScanPathsSynchronous({ InDirectory.ToString() });
+#endif
+
+		FARFilter Filter;
+		Filter.PackagePaths.Add(InDirectory);
+		Filter.ClassPaths.Add(InAssetClass.GetClassPathName());
+		Filter.bRecursivePaths = true;
+		Filter.bRecursiveClasses = true;
+
+		InAssetRegistry.GetAssets(Filter, OutAssetDataArray);
+	}
 }
 
 void UMCGameDataSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -14,19 +29,21 @@ void UMCGameDataSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 
 	IAssetRegistry& AssetRegistry = FAssetRegistryModule::GetRegistry();
+	RegisterDataTables(AssetRegistry);
+	RegisterDataAssets(AssetRegistry);
+}
 
-#if WITH_EDITOR
-	AssetRegistry.ScanPathsSynchronous({ DataTableDirectory.ToString() });
-#endif
+void UMCGameDataSubsystem::Deinitialize()
+{
+	DataTableMap.Reset();
+	AssetMap.Reset();
+	Super::Deinitialize();
+}
 
-	FARFilter Filter;
-	Filter.PackagePaths.Add(DataTableDirectory);
-	Filter.ClassPaths.Add(UDataTable::StaticClass()->GetClassPathName());
-	Filter.bRecursivePaths = true;
-	Filter.bRecursiveClasses = true;
-
+void UMCGameDataSubsystem::RegisterDataTables(IAssetRegistry& InAssetRegistry)
+{
 	TArray<FAssetData> AssetDataArray;
-	AssetRegistry.GetAssets(Filter, AssetDataArray);
+	FindAssetsInDirectory(InAssetRegistry, DataTableDirectory, *UDataTable::StaticClass(), AssetDataArray);
 
 	for (const FAssetData& AssetData : AssetDataArray)
 	{
@@ -57,8 +74,32 @@ void UMCGameDataSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	}
 }
 
-void UMCGameDataSubsystem::Deinitialize()
+void UMCGameDataSubsystem::RegisterDataAssets(IAssetRegistry& InAssetRegistry)
 {
-	DataTableMap.Reset();
-	Super::Deinitialize();
+	TArray<FAssetData> AssetDataArray;
+	FindAssetsInDirectory(InAssetRegistry, DataAssetDirectory, *UDataAsset::StaticClass(), AssetDataArray);
+
+	for (const FAssetData& AssetData : AssetDataArray)
+	{
+		UDataAsset* DataAsset = Cast<UDataAsset>(AssetData.GetAsset());
+		if (DataAsset == nullptr)
+		{
+			UE_LOG(LogMyCommonUI, Warning, TEXT("Failed to load Data Asset: %s"), *AssetData.GetObjectPathString());
+			continue;
+		}
+
+		const UClass* AssetClass = DataAsset->GetClass();
+		if (TObjectPtr<UDataAsset>* RegisteredAsset = AssetMap.Find(AssetClass))
+		{
+			if (const UDataAsset* ExistingAsset = RegisteredAsset->Get())
+			{
+				UE_LOG(LogMyCommonUI, Error, TEXT("Duplicate Data Asset class %s in %s and %s. Lookup for this class is disabled."),
+					*AssetClass->GetPathName(), *ExistingAsset->GetPathName(), *DataAsset->GetPathName());
+				*RegisteredAsset = nullptr;
+			}
+			continue;
+		}
+
+		AssetMap.Add(AssetClass, DataAsset);
+	}
 }
