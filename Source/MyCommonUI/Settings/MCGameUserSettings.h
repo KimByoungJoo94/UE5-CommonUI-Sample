@@ -1,0 +1,78 @@
+﻿#pragma once
+
+#include "GameFramework/GameUserSettings.h"
+#include "MCGameUserSettings.generated.h"
+
+class FFloatProperty;
+
+// C++ 직접 접근용 읽기 전용 Getter 생성 매크로 (값 변경은 TrySetFloatSetting 으로 일원화)
+#define MC_SETTING_GETTER(PropertyType, PropertyName) \
+public: \
+	PropertyType Get##PropertyName() const { return PropertyName; } \
+private:
+
+// Getter 생성 + InnerSet<PropertyName>() 선언 및 후처리 자동 바인딩 (.cpp 미구현 시 빌드 에러 발생)
+#define MC_SETTING_GETTER_HOOK(PropertyType, PropertyName) \
+	MC_SETTING_GETTER(PropertyType, PropertyName) \
+	void InnerSet##PropertyName(); \
+	static inline const bool bInnerSetRegistered_##PropertyName = RegisterInnerSet(TEXT(#PropertyName), &UMCGameUserSettings::InnerSet##PropertyName);
+
+// 사용자 게임 설정 통합 관리 클래스 (GameUserSettings.ini 자동 저장·로드 및 프로퍼티 O(1) 캐싱 접근 제공)
+UCLASS(Config = GameUserSettings, ConfigDoNotCheckDefaults)
+class MYCOMMONUI_API UMCGameUserSettings : public UGameUserSettings
+{
+	GENERATED_BODY()
+
+private:
+	using FInnerSetFunc = void(UMCGameUserSettings::*)();
+
+	struct FCachedFloatSetting
+	{
+		const FFloatProperty* Property = nullptr;
+		FInnerSetFunc InnerSetFunc = nullptr;
+	};
+
+public:
+	UMCGameUserSettings();
+	virtual void PostInitProperties() override;
+	virtual void SetToDefaults() override;
+	virtual void ApplyNonResolutionSettings() override;
+
+	static UMCGameUserSettings* Get();
+	static bool HasFloatSettingProperty(FName InPropertyName);
+
+	bool TryGetFloatSetting(FName InPropertyName, float& OutValue) const;
+	bool TrySetFloatSetting(FName InPropertyName, float InValue);
+
+	DECLARE_MULTICAST_DELEGATE_OneParam(FOnSettingChanged, FName /*InPropertyName*/);
+	FOnSettingChanged OnSettingChanged;
+
+private:
+	static bool RegisterInnerSet(const TCHAR* InPropertyName, FInnerSetFunc InFunc);
+
+	void CacheFloatSettings();
+	const FCachedFloatSetting* FindCachedFloatSetting(FName InPropertyName) const;
+
+private:
+	TMap<FName, FCachedFloatSetting> CachedFloatSettingMap;
+
+	UPROPERTY(Config)
+	float KeyboardMouse_MouseSensitivity = 1.0f;
+	MC_SETTING_GETTER(float, KeyboardMouse_MouseSensitivity)
+
+	UPROPERTY(Config)
+	float Gamepad_HorizontalLookSensitivity = 1.0f;
+	MC_SETTING_GETTER(float, Gamepad_HorizontalLookSensitivity)
+
+	UPROPERTY(Config)
+	float Gamepad_VerticalLookSensitivity = 1.0f;
+	MC_SETTING_GETTER(float, Gamepad_VerticalLookSensitivity)
+
+	UPROPERTY(Config)
+	float Gamepad_LeftStickDeadZone = 0.2f;
+	MC_SETTING_GETTER(float, Gamepad_LeftStickDeadZone)
+
+	UPROPERTY(Config)
+	float Gamepad_RightStickDeadZone = 0.2f;
+	MC_SETTING_GETTER(float, Gamepad_RightStickDeadZone)
+};
