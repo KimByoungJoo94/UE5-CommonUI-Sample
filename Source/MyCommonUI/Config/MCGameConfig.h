@@ -18,4 +18,10 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "MyCommonUI", meta = (RowType = "/Script/CommonUI.CommonInputActionDataBase"))
 	FDataTableRowHandle NextTabAction;
+
+	UPROPERTY(Config, EditAnywhere, Category = "MyCommonUI", meta = (RowType = "/Script/CommonUI.CommonInputActionDataBase"))
+	FDataTableRowHandle ResetSelectedSettingAction;
+
+	UPROPERTY(Config, EditAnywhere, Category = "MyCommonUI", meta = (RowType = "/Script/CommonUI.CommonInputActionDataBase"))
+	FDataTableRowHandle ResetTabSettingsAction;
 };

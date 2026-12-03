@@ -1,11 +1,19 @@
 ﻿#include "UI/Panel/MCSettingPanel.h"
 #include "CommonListView.h"
 #include "CommonTextBlock.h"
+#include "Config/MCGameConfig.h"
+#include "Data/DataAsset/MCSettingEntryWidgetDataAsset.h"
+#include "Engine/LocalPlayer.h"
+#include "EnhancedInputSubsystems.h"
+#include "GameFramework/PlayerController.h"
+#include "GameplayTagContainer.h"
+#include "Input/CommonUIInputTypes.h"
 #include "MyCommonUI.h"
+#include "Settings/MCGameUserSettings.h"
 #include "Subsystem/MCGameDataSubsystem.h"
 #include "UI/List/MCSettingListItem.h"
 #include "UI/List/MCSettingListItemData.h"
-#include "Data/DataAsset/MCSettingEntryWidgetDataAsset.h"
+#include "UserSettings/EnhancedInputUserSettings.h"
 
 void UMCSettingPanel::NativeConstruct()
 {
@@ -16,10 +24,26 @@ void UMCSettingPanel::NativeConstruct()
 		SettingList->OnGetEntryClassForItem().BindUObject(this, &ThisClass::OnSettingListGetEntryClassForItem);
 		OnSettingListItemSelectionChangedHandle = SettingList->OnItemSelectionChanged().AddUObject(this, &ThisClass::OnSettingListItemSelectionChanged);
 	}
+
+	const UMCGameConfig* GameConfig = GetDefault<UMCGameConfig>();
+	if (GameConfig->ResetSelectedSettingAction.IsNull() == false)
+	{
+		ResetSelectedSettingActionHandle = RegisterUIActionBinding(
+			FBindUIActionArgs(GameConfig->ResetSelectedSettingAction, true, FSimpleDelegate::CreateUObject(this, &ThisClass::OnResetSelectedSettingAction)));
+	}
+
+	if (GameConfig->ResetTabSettingsAction.IsNull() == false)
+	{
+		ResetTabSettingsActionHandle = RegisterUIActionBinding(
+			FBindUIActionArgs(GameConfig->ResetTabSettingsAction, true, FSimpleDelegate::CreateUObject(this, &ThisClass::OnResetTabSettingsAction)));
+	}
 }
 
 void UMCSettingPanel::NativeDestruct()
 {
+	ResetSelectedSettingActionHandle.Unregister();
+	ResetTabSettingsActionHandle.Unregister();
+
 	if (SettingList)
 	{
 		SettingList->OnGetEntryClassForItem().Unbind();
@@ -130,4 +154,140 @@ void UMCSettingPanel::OnSettingListItemSelectionChanged(UObject* InListItemObjec
 			DescText->SetText(SettingTableRowData->Description);
 		}
 	}
+}
+
+void UMCSettingPanel::OnResetSelectedSettingAction()
+{
+	if (SettingList == nullptr)
+	{
+		return;
+	}
+
+	bool bInputSettingsChanged = false;
+	if (const UMCSettingListItemData* SelectedItemData = SettingList->GetSelectedItem<UMCSettingListItemData>())
+	{
+		ResetSettingItem(SelectedItemData, bInputSettingsChanged);
+	}
+
+	SaveInputSettingsIfChanged(bInputSettingsChanged);
+	RestoreSelectedEntryFocus();
+}
+
+void UMCSettingPanel::OnResetTabSettingsAction()
+{
+	if (SettingList == nullptr)
+	{
+		return;
+	}
+
+	bool bInputSettingsChanged = false;
+	for (UObject* ListItemObject : SettingList->GetListItems())
+	{
+		if (const UMCSettingListItemData* ItemData = Cast<UMCSettingListItemData>(ListItemObject))
+		{
+			ResetSettingItem(ItemData, bInputSettingsChanged);
+		}
+	}
+
+	SaveInputSettingsIfChanged(bInputSettingsChanged);
+	RestoreSelectedEntryFocus();
+}
+
+void UMCSettingPanel::ResetSettingItem(const UMCSettingListItemData* InItemData, bool& bOutInputSettingsChanged)
+{
+	if (InItemData == nullptr)
+	{
+		return;
+	}
+
+	const FName RowName = InItemData->RowHandle.RowName;
+	const FMCSettingTableRowData* RowData = InItemData->RowHandle.GetRow<FMCSettingTableRowData>(TEXT("UMCSettingPanel::ResetSettingItem"));
+	if (RowName.IsNone() || RowData == nullptr)
+	{
+		return;
+	}
+
+	switch (RowData->EntryType)
+	{
+	case EMCSettingEntryType::KeyBinding:
+	{
+		if (RowData->InputMappingName.IsNone())
+		{
+			return;
+		}
+
+		const UEnhancedInputLocalPlayerSubsystem* InputSubsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetOwningLocalPlayer());
+		UEnhancedInputUserSettings* InputUserSettings = InputSubsystem ? InputSubsystem->GetUserSettings() : nullptr;
+		if (InputUserSettings == nullptr)
+		{
+			return;
+		}
+
+		const FPlayerKeyMapping* KeyMapping = InputUserSettings->FindCurrentMappingForSlot(RowData->InputMappingName, EPlayerMappableKeySlot::First);
+		if (KeyMapping == nullptr || KeyMapping->IsCustomized() == false)
+		{
+			return;
+		}
+
+		FMapPlayerKeyArgs Args;
+		Args.MappingName = RowData->InputMappingName;
+		Args.Slot = EPlayerMappableKeySlot::First;
+		Args.bCreateMatchingSlotIfNeeded = false;
+
+		FGameplayTagContainer FailureReason;
+		InputUserSettings->ResetAllPlayerKeysInRow(Args, FailureReason);
+		if (FailureReason.IsEmpty() == false)
+		{
+			UE_LOG(LogMyCommonUI, Warning, TEXT("키 초기화 실패 [%s]: %s"), *Args.MappingName.ToString(), *FailureReason.ToString());
+			return;
+		}
+
+		bOutInputSettingsChanged = true;
+		break;
+	}
+	case EMCSettingEntryType::Slider:
+	{
+		if (UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get())
+		{
+			UserSettings->TrySetFloatSetting(RowName, RowData->SliderParam.DefaultValue);
+		}
+		break;
+	}
+	default:
+		break;
+	}
+}
+
+void UMCSettingPanel::SaveInputSettingsIfChanged(bool bInInputSettingsChanged) const
+{
+	if (bInInputSettingsChanged == false)
+	{
+		return;
+	}
+
+	const UEnhancedInputLocalPlayerSubsystem* InputSubsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetOwningLocalPlayer());
+	if (UEnhancedInputUserSettings* InputUserSettings = InputSubsystem ? InputSubsystem->GetUserSettings() : nullptr)
+	{
+		InputUserSettings->AsyncSaveSettings();
+	}
+}
+
+void UMCSettingPanel::RestoreSelectedEntryFocus()
+{
+	APlayerController* OwningPlayer = GetOwningPlayer();
+	if (SettingList == nullptr || OwningPlayer == nullptr)
+	{
+		return;
+	}
+
+	if (UObject* SelectedItem = SettingList->GetSelectedItem())
+	{
+		if (UUserWidget* EntryWidget = SettingList->GetEntryWidgetFromItem(SelectedItem))
+		{
+			EntryWidget->SetUserFocus(OwningPlayer);
+			return;
+		}
+	}
+
+	SettingList->SetUserFocus(OwningPlayer);
 }

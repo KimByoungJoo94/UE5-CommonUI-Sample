@@ -7,6 +7,7 @@
 class UCommonListView;
 class UCommonTextBlock;
 class UMCSettingListItem;
+class UMCSettingListItemData;
 
 UCLASS(Abstract, Blueprintable)
 class MYCOMMONUI_API UMCSettingPanel : public UMCPanelWidget
@@ -23,6 +24,13 @@ protected:
 	
 	void OnSettingListItemSelectionChanged(UObject* InListItemObject);
 	TSubclassOf<UUserWidget> OnSettingListGetEntryClassForItem(UObject* InListItemObject) const;
+
+private:
+	void OnResetSelectedSettingAction();
+	void OnResetTabSettingsAction();
+	void ResetSettingItem(const UMCSettingListItemData* InItemData, bool& bOutInputSettingsChanged);
+	void SaveInputSettingsIfChanged(bool bInInputSettingsChanged) const;
+	void RestoreSelectedEntryFocus();
 	
 private:
 	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
@@ -40,4 +48,6 @@ private:
 private:
 	FDelegateHandle OnSettingListItemSelectionChangedHandle;
 	FDelegateHandle OnSettingListGetEntryClassForItemHandle;
+	FUIActionBindingHandle ResetSelectedSettingActionHandle;
+	FUIActionBindingHandle ResetTabSettingsActionHandle;
 };
