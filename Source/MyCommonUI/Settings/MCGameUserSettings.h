@@ -4,8 +4,9 @@
 #include "MCGameUserSettings.generated.h"
 
 class FFloatProperty;
+class FIntProperty;
 
-// C++ 직접 접근용 읽기 전용 Getter 생성 매크로 (값 변경은 TrySetFloatSetting 으로 일원화)
+// C++ 직접 접근용 읽기 전용 Getter 생성 매크로
 #define MC_SETTING_GETTER(PropertyType, PropertyName) \
 public: \
 	PropertyType Get##PropertyName() const { return PropertyName; } \
@@ -32,6 +33,12 @@ private:
 		FInnerSetFunc InnerSetFunc = nullptr;
 	};
 
+	struct FCachedIntSetting
+	{
+		const FIntProperty* Property = nullptr;
+		FInnerSetFunc InnerSetFunc = nullptr;
+	};
+
 public:
 	UMCGameUserSettings();
 	virtual void PostInitProperties() override;
@@ -40,21 +47,27 @@ public:
 
 	static UMCGameUserSettings* Get();
 	static bool HasFloatSettingProperty(FName InPropertyName);
+	static bool HasIntSettingProperty(FName InPropertyName);
 
 	bool TryGetFloatSetting(FName InPropertyName, float& OutValue) const;
 	bool TrySetFloatSetting(FName InPropertyName, float InValue);
+	bool TryGetIntSetting(FName InPropertyName, int32& OutValue) const;
+	bool TrySetIntSetting(FName InPropertyName, int32 InValue);
 
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnSettingChanged, FName /*InPropertyName*/);
 	FOnSettingChanged OnSettingChanged;
 
 private:
 	static bool RegisterInnerSet(const TCHAR* InPropertyName, FInnerSetFunc InFunc);
+	static FInnerSetFunc FindInnerSet(FName InPropertyName);
 
-	void CacheFloatSettings();
+	void CacheSettings();
 	const FCachedFloatSetting* FindCachedFloatSetting(FName InPropertyName) const;
+	const FCachedIntSetting* FindCachedIntSetting(FName InPropertyName) const;
 
 private:
 	TMap<FName, FCachedFloatSetting> CachedFloatSettingMap;
+	TMap<FName, FCachedIntSetting> CachedIntSettingMap;
 
 	UPROPERTY(Config)
 	float KeyboardMouse_HorizontalMouseSensitivity = 1.0f;
@@ -87,4 +100,16 @@ private:
 	UPROPERTY(Config)
 	float Gamepad_LookResponseExponent = 1.0f;
 	MC_SETTING_GETTER(float, Gamepad_LookResponseExponent)
+
+	UPROPERTY(Config)
+	int32 Gamepad_InvertVerticalLook = 0;
+	MC_SETTING_GETTER(int32, Gamepad_InvertVerticalLook)
+
+	UPROPERTY(Config)
+	int32 Gamepad_InvertHorizontalLook = 0;
+	MC_SETTING_GETTER(int32, Gamepad_InvertHorizontalLook)
+
+	UPROPERTY(Config)
+	int32 Gamepad_StickLayout = 0;
+	MC_SETTING_GETTER_HOOK(int32, Gamepad_StickLayout)
 };

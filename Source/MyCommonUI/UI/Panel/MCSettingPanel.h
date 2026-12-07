@@ -31,6 +31,7 @@ private:
 	void ResetSettingItem(const UMCSettingListItemData* InItemData, bool& bOutInputSettingsChanged);
 	void SaveInputSettingsIfChanged(bool bInInputSettingsChanged) const;
 	void RestoreSelectedEntryFocus();
+	void OnSettingListEntryGenerated(UUserWidget& InEntryWidget);
 	
 private:
 	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
@@ -47,6 +48,7 @@ private:
 
 private:
 	FDelegateHandle OnSettingListItemSelectionChangedHandle;
+	FDelegateHandle OnSettingListEntryGeneratedHandle;
 	FDelegateHandle OnSettingListGetEntryClassForItemHandle;
 	FUIActionBindingHandle ResetSelectedSettingActionHandle;
 	FUIActionBindingHandle ResetTabSettingsActionHandle;

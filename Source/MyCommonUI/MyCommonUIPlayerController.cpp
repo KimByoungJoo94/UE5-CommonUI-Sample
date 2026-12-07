@@ -6,7 +6,9 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "InputMappingContext.h"
+#include "InputCoreTypes.h"
 #include "Blueprint/UserWidget.h"
+#include "Input/MCInputModifier_SettingDeadZone.h"
 #include "MyCommonUI.h"
 #include "Settings/MCGameUserSettings.h"
 #include "UI/MCRootLayout.h"
@@ -41,6 +43,22 @@ void AMyCommonUIPlayerController::BeginPlay()
 	/* ~MC */
 }
 
+void AMyCommonUIPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (SwappedStickMappingContext)
+	{
+		if (UEnhancedInputLocalPlayerSubsystem* InputSubsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
+		{
+			if (InputSubsystem->HasMappingContext(SwappedStickMappingContext))
+			{
+				InputSubsystem->RemoveMappingContext(SwappedStickMappingContext);
+			}
+		}
+	}
+
+	Super::EndPlay(EndPlayReason);
+}
+
 void AMyCommonUIPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
@@ -67,6 +85,8 @@ void AMyCommonUIPlayerController::SetupInputComponent()
 		}
 
 		/* MC 기본 템플릿과 구분 */
+		ApplyGamepadStickLayout();
+
 		if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(InputComponent))
 		{
 			EnhancedInputComponent->BindAction(ControllerInputData.OpenSettingAction, ETriggerEvent::Started, this, &ThisClass::OnOpenSettingActionStarted);
@@ -109,6 +129,95 @@ void AMyCommonUIPlayerController::ReceivedPlayer()
 				UserSettings->RegisterInputMappingContext(CurrentContext);
 			}
 		}
+	}
+}
+
+void AMyCommonUIPlayerController::ApplyGamepadStickLayout()
+{
+	if (IsLocalPlayerController() == false)
+	{
+		return;
+	}
+
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	UEnhancedInputLocalPlayerSubsystem* InputSubsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(LocalPlayer);
+	const UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get();
+	if (InputSubsystem == nullptr || UserSettings == nullptr)
+	{
+		return;
+	}
+
+	const bool bSwapSticks = UserSettings->GetGamepad_StickLayout() == 1;
+	if (bSwapSticks && SwappedStickMappingContext == nullptr)
+	{
+		CreateSwappedStickMappingContext(*InputSubsystem);
+	}
+
+	if (SwappedStickMappingContext == nullptr)
+	{
+		return;
+	}
+
+	UInputMappingContext* PreviousContext = bSwapSticks ? DefaultStickMappingContext.Get() : SwappedStickMappingContext.Get();
+	UInputMappingContext* DesiredContext = bSwapSticks ? SwappedStickMappingContext.Get() : DefaultStickMappingContext.Get();
+	int32 Priority = 0;
+	if (InputSubsystem->HasMappingContext(PreviousContext, Priority) == false)
+	{
+		return;
+	}
+
+	InputSubsystem->RemoveMappingContext(PreviousContext);
+	if (InputSubsystem->HasMappingContext(DesiredContext) == false)
+	{
+		InputSubsystem->AddMappingContext(DesiredContext, Priority);
+	}
+}
+
+void AMyCommonUIPlayerController::CreateSwappedStickMappingContext(const UEnhancedInputLocalPlayerSubsystem& InInputSubsystem)
+{
+	for (UInputMappingContext* Context : DefaultMappingContexts)
+	{
+		if (Context == nullptr || InInputSubsystem.HasMappingContext(Context) == false)
+		{
+			continue;
+		}
+
+		const TArray<FEnhancedActionKeyMapping>& MappingArray = Context->GetMappings();
+		const int32 LeftMappingIndex = MappingArray.IndexOfByPredicate([](const FEnhancedActionKeyMapping& Mapping)
+		{
+			return Mapping.Key == EKeys::Gamepad_Left2D;
+		});
+		const int32 RightMappingIndex = MappingArray.IndexOfByPredicate([](const FEnhancedActionKeyMapping& Mapping)
+		{
+			return Mapping.Key == EKeys::Gamepad_Right2D;
+		});
+		if (LeftMappingIndex == INDEX_NONE || RightMappingIndex == INDEX_NONE)
+		{
+			continue;
+		}
+
+		DefaultStickMappingContext = Context;
+		SwappedStickMappingContext = DuplicateObject<UInputMappingContext>(Context, this);
+
+		FEnhancedActionKeyMapping& LeftMapping = SwappedStickMappingContext->GetMapping(LeftMappingIndex);
+		FEnhancedActionKeyMapping& RightMapping = SwappedStickMappingContext->GetMapping(RightMappingIndex);
+		Swap(LeftMapping.Key, RightMapping.Key);
+
+		for (UInputModifier* Modifier : LeftMapping.Modifiers)
+		{
+			if (UMCInputModifier_SettingDeadZone* DeadZone = Cast<UMCInputModifier_SettingDeadZone>(Modifier))
+			{
+				DeadZone->StickType = EMCDeadZoneStick::RightStick;
+			}
+		}
+		for (UInputModifier* Modifier : RightMapping.Modifiers)
+		{
+			if (UMCInputModifier_SettingDeadZone* DeadZone = Cast<UMCInputModifier_SettingDeadZone>(Modifier))
+			{
+				DeadZone->StickType = EMCDeadZoneStick::LeftStick;
+			}
+		}
+		return;
 	}
 }
 

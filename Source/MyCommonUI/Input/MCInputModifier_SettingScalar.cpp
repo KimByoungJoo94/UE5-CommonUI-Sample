@@ -27,6 +27,16 @@ FInputActionValue UMCInputModifier_SettingScalar::ModifyRaw_Implementation(const
 	{
 		ScalarX = UserSettings->GetGamepad_HorizontalLookSensitivity();
 		ScalarY = UserSettings->GetGamepad_VerticalLookSensitivity();
+
+		if (UserSettings->GetGamepad_InvertHorizontalLook() == 1)
+		{
+			ScalarX = -ScalarX;
+		}
+
+		if (UserSettings->GetGamepad_InvertVerticalLook() == 1)
+		{
+			ScalarY = -ScalarY;
+		}
 	}
 
 	if (ValueType == EInputActionValueType::Axis1D)

@@ -23,6 +23,7 @@ void UMCSettingPanel::NativeConstruct()
 	{
 		SettingList->OnGetEntryClassForItem().BindUObject(this, &ThisClass::OnSettingListGetEntryClassForItem);
 		OnSettingListItemSelectionChangedHandle = SettingList->OnItemSelectionChanged().AddUObject(this, &ThisClass::OnSettingListItemSelectionChanged);
+		OnSettingListEntryGeneratedHandle = SettingList->OnEntryWidgetGenerated().AddUObject(this, &ThisClass::OnSettingListEntryGenerated);
 	}
 
 	const UMCGameConfig* GameConfig = GetDefault<UMCGameConfig>();
@@ -48,6 +49,7 @@ void UMCSettingPanel::NativeDestruct()
 	{
 		SettingList->OnGetEntryClassForItem().Unbind();
 		SettingList->OnItemSelectionChanged().Remove(OnSettingListItemSelectionChangedHandle);
+		SettingList->OnEntryWidgetGenerated().Remove(OnSettingListEntryGeneratedHandle);
 	}
 
 	Super::NativeDestruct();
@@ -64,6 +66,14 @@ UWidget* UMCSettingPanel::NativeGetDesiredFocusTarget() const
 {
 	if (SettingList)
 	{
+		if (UObject* SelectedItem = SettingList->GetSelectedItem())
+		{
+			if (UUserWidget* EntryWidget = SettingList->GetEntryWidgetFromItem(SelectedItem))
+			{
+				return EntryWidget;
+			}
+		}
+
 		return SettingList;
 	}
 
@@ -253,6 +263,15 @@ void UMCSettingPanel::ResetSettingItem(const UMCSettingListItemData* InItemData,
 		}
 		break;
 	}
+	case EMCSettingEntryType::StepperChoice:
+	case EMCSettingEntryType::SegmentedChoice:
+	{
+		if (UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get())
+		{
+			UserSettings->TrySetIntSetting(RowName, RowData->ChoiceParam.DefaultValue);
+		}
+		break;
+	}
 	default:
 		break;
 	}
@@ -280,14 +299,22 @@ void UMCSettingPanel::RestoreSelectedEntryFocus()
 		return;
 	}
 
-	if (UObject* SelectedItem = SettingList->GetSelectedItem())
+	if (UWidget* FocusTarget = GetDesiredFocusTarget())
 	{
-		if (UUserWidget* EntryWidget = SettingList->GetEntryWidgetFromItem(SelectedItem))
-		{
-			EntryWidget->SetUserFocus(OwningPlayer);
-			return;
-		}
+		FocusTarget->SetUserFocus(OwningPlayer);
+	}
+}
+
+void UMCSettingPanel::OnSettingListEntryGenerated(UUserWidget& InEntryWidget)
+{
+	APlayerController* OwningPlayer = GetOwningPlayer();
+	if (IsActivated() == false || SettingList == nullptr || OwningPlayer == nullptr || SettingList->HasUserFocus(OwningPlayer) == false)
+	{
+		return;
 	}
 
-	SettingList->SetUserFocus(OwningPlayer);
+	if (GetDesiredFocusTarget() == &InEntryWidget)
+	{
+		InEntryWidget.SetUserFocus(OwningPlayer);
+	}
 }

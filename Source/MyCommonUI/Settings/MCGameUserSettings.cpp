@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Math/UnrealMathUtility.h"
+#include "MyCommonUIPlayerController.h"
 #include "UObject/UnrealType.h"
 
 namespace
@@ -26,7 +27,7 @@ void UMCGameUserSettings::PostInitProperties()
 {
 	Super::PostInitProperties();
 
-	CacheFloatSettings();
+	CacheSettings();
 }
 
 void UMCGameUserSettings::SetToDefaults()
@@ -41,6 +42,9 @@ void UMCGameUserSettings::SetToDefaults()
 	Gamepad_RightStickDeadZone = 0.2f;
 	Gamepad_VibrationIntensity = 1.0f;
 	Gamepad_LookResponseExponent = 1.0f;
+	Gamepad_InvertVerticalLook = 0;
+	Gamepad_InvertHorizontalLook = 0;
+	Gamepad_StickLayout = 0;
 }
 
 void UMCGameUserSettings::ApplyNonResolutionSettings()
@@ -48,6 +52,14 @@ void UMCGameUserSettings::ApplyNonResolutionSettings()
 	Super::ApplyNonResolutionSettings();
 
 	for (const TPair<FName, FCachedFloatSetting>& Pair : CachedFloatSettingMap)
+	{
+		if (Pair.Value.InnerSetFunc)
+		{
+			(this->*(Pair.Value.InnerSetFunc))();
+		}
+	}
+
+	for (const TPair<FName, FCachedIntSetting>& Pair : CachedIntSettingMap)
 	{
 		if (Pair.Value.InnerSetFunc)
 		{
@@ -65,6 +77,12 @@ bool UMCGameUserSettings::HasFloatSettingProperty(FName InPropertyName)
 {
 	const UMCGameUserSettings* DefaultSettings = GetDefault<UMCGameUserSettings>();
 	return DefaultSettings && DefaultSettings->FindCachedFloatSetting(InPropertyName) != nullptr;
+}
+
+bool UMCGameUserSettings::HasIntSettingProperty(FName InPropertyName)
+{
+	const UMCGameUserSettings* DefaultSettings = GetDefault<UMCGameUserSettings>();
+	return DefaultSettings && DefaultSettings->FindCachedIntSetting(InPropertyName) != nullptr;
 }
 
 bool UMCGameUserSettings::TryGetFloatSetting(FName InPropertyName, float& OutValue) const
@@ -104,17 +122,66 @@ bool UMCGameUserSettings::TrySetFloatSetting(FName InPropertyName, float InValue
 	return true;
 }
 
+bool UMCGameUserSettings::TryGetIntSetting(FName InPropertyName, int32& OutValue) const
+{
+	const FCachedIntSetting* CachedSetting = FindCachedIntSetting(InPropertyName);
+	if (CachedSetting == nullptr || CachedSetting->Property == nullptr)
+	{
+		return false;
+	}
+
+	OutValue = CachedSetting->Property->GetPropertyValue_InContainer(this);
+	return true;
+}
+
+bool UMCGameUserSettings::TrySetIntSetting(FName InPropertyName, int32 InValue)
+{
+	const FCachedIntSetting* CachedSetting = FindCachedIntSetting(InPropertyName);
+	if (CachedSetting == nullptr || CachedSetting->Property == nullptr)
+	{
+		return false;
+	}
+
+	const int32 CurrentValue = CachedSetting->Property->GetPropertyValue_InContainer(this);
+	if (CurrentValue != InValue)
+	{
+		CachedSetting->Property->SetPropertyValue_InContainer(this, InValue);
+
+		if (CachedSetting->InnerSetFunc)
+		{
+			(this->*(CachedSetting->InnerSetFunc))();
+		}
+
+		SaveSettings();
+		OnSettingChanged.Broadcast(InPropertyName);
+	}
+
+	return true;
+}
+
 bool UMCGameUserSettings::RegisterInnerSet(const TCHAR* InPropertyName, FInnerSetFunc InFunc)
 {
 	GetRegisteredInnerSetArray().Emplace(InPropertyName, InFunc);
 	return true;
 }
 
-void UMCGameUserSettings::CacheFloatSettings()
+UMCGameUserSettings::FInnerSetFunc UMCGameUserSettings::FindInnerSet(FName InPropertyName)
+{
+	for (const FInnerSetPair& Pair : GetRegisteredInnerSetArray())
+	{
+		if (Pair.Key && InPropertyName == Pair.Key)
+		{
+			return Pair.Value;
+		}
+	}
+
+	return nullptr;
+}
+
+void UMCGameUserSettings::CacheSettings()
 {
 	CachedFloatSettingMap.Reset();
-
-	const TArray<FInnerSetPair, TInlineAllocator<32>>& RegisteredInnerSets = GetRegisteredInnerSetArray();
+	CachedIntSettingMap.Reset();
 
 	for (TFieldIterator<FFloatProperty> It(GetClass(), EFieldIteratorFlags::ExcludeSuper); It; ++It)
 	{
@@ -126,19 +193,19 @@ void UMCGameUserSettings::CacheFloatSettings()
 
 		const FName PropertyName = FloatProperty->GetFName();
 
-		FCachedFloatSetting Entry;
-		Entry.Property = FloatProperty;
+		CachedFloatSettingMap.Add(PropertyName, FCachedFloatSetting{ FloatProperty, FindInnerSet(PropertyName) });
+	}
 
-		for (const FInnerSetPair& Pair : RegisteredInnerSets)
+	for (TFieldIterator<FIntProperty> It(GetClass(), EFieldIteratorFlags::ExcludeSuper); It; ++It)
+	{
+		const FIntProperty* IntProperty = *It;
+		if (IntProperty == nullptr || IntProperty->HasAnyPropertyFlags(CPF_Config) == false)
 		{
-			if (Pair.Key && PropertyName == Pair.Key)
-			{
-				Entry.InnerSetFunc = Pair.Value;
-				break;
-			}
+			continue;
 		}
 
-		CachedFloatSettingMap.Add(PropertyName, Entry);
+		const FName PropertyName = IntProperty->GetFName();
+		CachedIntSettingMap.Add(PropertyName, FCachedIntSetting{ IntProperty, FindInnerSet(PropertyName) });
 	}
 }
 
@@ -150,6 +217,16 @@ const UMCGameUserSettings::FCachedFloatSetting* UMCGameUserSettings::FindCachedF
 	}
 
 	return CachedFloatSettingMap.Find(InPropertyName);
+}
+
+const UMCGameUserSettings::FCachedIntSetting* UMCGameUserSettings::FindCachedIntSetting(FName InPropertyName) const
+{
+	if (InPropertyName.IsNone())
+	{
+		return nullptr;
+	}
+
+	return CachedIntSettingMap.Find(InPropertyName);
 }
 
 void UMCGameUserSettings::InnerSetGamepad_VibrationIntensity()
@@ -176,6 +253,31 @@ void UMCGameUserSettings::InnerSetGamepad_VibrationIntensity()
 				{
 					PlayerController->ForceFeedbackScale = ClampedScale;
 				}
+			}
+		}
+	}
+}
+
+void UMCGameUserSettings::InnerSetGamepad_StickLayout()
+{
+	if (GEngine == nullptr)
+	{
+		return;
+	}
+
+	for (const FWorldContext& WorldContext : GEngine->GetWorldContexts())
+	{
+		const UWorld* World = WorldContext.World();
+		if (World == nullptr || World->IsGameWorld() == false)
+		{
+			continue;
+		}
+
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			if (AMyCommonUIPlayerController* PlayerController = Cast<AMyCommonUIPlayerController>(It->Get()))
+			{
+				PlayerController->ApplyGamepadStickLayout();
 			}
 		}
 	}

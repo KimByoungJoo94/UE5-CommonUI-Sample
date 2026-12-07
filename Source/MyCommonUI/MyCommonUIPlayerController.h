@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "MyCommonUIPlayerController.generated.h"
 
+class UEnhancedInputLocalPlayerSubsystem;
 class UInputAction;
 class UInputMappingContext;
 class UMCRootLayout;
@@ -57,6 +58,7 @@ protected:
 protected:
 	/** Gameplay initialization */
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	/** Input mapping context setup */
 	virtual void SetupInputComponent() override;
@@ -67,6 +69,7 @@ protected:
 	/* MC 기본 템플릿과 구분 */
 public:
 	UMCRootLayout* GetRootLayout() const { return RootLayout; }
+	void ApplyGamepadStickLayout();
 
 	UFUNCTION(Exec)
 	void TestVibration();
@@ -78,10 +81,17 @@ private:
 	void InitializeRootLayout();
 	
 	void OnOpenSettingActionStarted();
+	void CreateSwappedStickMappingContext(const UEnhancedInputLocalPlayerSubsystem& InInputSubsystem);
 
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<UMCRootLayout> RootLayout;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInputMappingContext> DefaultStickMappingContext;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInputMappingContext> SwappedStickMappingContext;
 
 	UPROPERTY(EditDefaultsOnly, Category = "MyCommonUI")
 	TSubclassOf<UMCRootLayout> RootLayoutClass;

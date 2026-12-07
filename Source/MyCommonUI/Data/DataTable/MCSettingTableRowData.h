@@ -15,7 +15,9 @@ UENUM()
 enum class EMCSettingEntryType : uint8
 {
 	KeyBinding,
-	Slider
+	Slider,
+	StepperChoice,
+	SegmentedChoice
 };
 
 USTRUCT(BlueprintType)
@@ -34,6 +36,30 @@ struct MYCOMMONUI_API FMCSettingSliderParam
 
 	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
 	float DefaultValue = 0.5f;
+};
+
+USTRUCT(BlueprintType)
+struct MYCOMMONUI_API FMCSettingChoiceOption
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
+	int32 Value = 0;
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
+	FText Label;
+};
+
+USTRUCT(BlueprintType)
+struct MYCOMMONUI_API FMCSettingChoiceParam
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
+	TArray<FMCSettingChoiceOption> OptionArray;
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
+	int32 DefaultValue = 0;
 };
 
 USTRUCT(BlueprintType)
@@ -67,4 +93,7 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "MyCommonUI", meta = (EditCondition = "EntryType == EMCSettingEntryType::Slider", EditConditionHides))
 	FMCSettingSliderParam SliderParam;
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI", meta = (EditCondition = "EntryType == EMCSettingEntryType::StepperChoice || EntryType == EMCSettingEntryType::SegmentedChoice", EditConditionHides))
+	FMCSettingChoiceParam ChoiceParam;
 };
