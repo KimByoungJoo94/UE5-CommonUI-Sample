@@ -1,10 +1,28 @@
 ﻿#pragma once
 
+#include "Components/Button.h"
 #include "UI/List/MCSettingListItem_Choice.h"
 #include "MCSettingListItem_SegmentedChoice.generated.h"
 
 class UCommonTextStyle;
 class UHorizontalBox;
+
+UCLASS(NotBlueprintable)
+class UMCSettingChoiceOptionButton : public UButton
+{
+	GENERATED_BODY()
+
+public:
+	UMCSettingChoiceOptionButton();
+	void SetClickHandler(FSimpleDelegate InClickHandler);
+
+private:
+	UFUNCTION()
+	void HandleClicked();
+
+private:
+	FSimpleDelegate ClickHandler;
+};
 
 UCLASS(Abstract, Blueprintable)
 class MYCOMMONUI_API UMCSettingListItem_SegmentedChoice : public UMCSettingListItem_Choice
@@ -14,6 +32,9 @@ class MYCOMMONUI_API UMCSettingListItem_SegmentedChoice : public UMCSettingListI
 protected:
 	virtual void RebuildOptions(const FMCSettingChoiceParam* InChoiceParam) override;
 	virtual void UpdateOptionSelection(const FMCSettingChoiceOption* InSelectedOption, int32 InSelectedOptionIndex) override;
+
+private:
+	void OnOptionButtonClicked(int32 InOptionIndex);
 
 private:
 	UPROPERTY(meta = (BindWidget))

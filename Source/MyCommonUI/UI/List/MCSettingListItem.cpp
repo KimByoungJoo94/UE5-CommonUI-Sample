@@ -1,8 +1,11 @@
 ﻿#include "UI/List/MCSettingListItem.h"
+#include "CommonInputSubsystem.h"
 #include "CommonTextBlock.h"
 #include "Components/ListView.h"
 #include "Data/DataTable/MCSettingTableRowData.h"
 #include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
+#include "GameFramework/PlayerController.h"
 #include "Subsystem/MCGameDataSubsystem.h"
 #include "UI/List/MCSettingListItemData.h"
 
@@ -31,12 +34,39 @@ void UMCSettingListItem::NativeOnHovered()
 {
 	Super::NativeOnHovered();
 
-	// 마우스를 올린 행도 리스트 선택 항목으로 맞춰 설명 문구(DescText)와 포커스 상태를 일치시킴
-	if (UListView* OwningListView = Cast<UListView>(GetOwningListView()))
+	const UCommonInputSubsystem* InputSubsystem = ULocalPlayer::GetSubsystem<UCommonInputSubsystem>(GetOwningLocalPlayer());
+	if (InputSubsystem && InputSubsystem->GetCurrentInputType() == ECommonInputType::MouseAndKeyboard
+		&& InputSubsystem->GetIsGamepadSimulatedClick() == false)
 	{
-		if (UObject* ListItem = GetListItem())
+		SelectAndFocusSettingItem();
+	}
+}
+
+void UMCSettingListItem::NativeOnClicked()
+{
+	SelectAndFocusSettingItem();
+	Super::NativeOnClicked();
+}
+
+void UMCSettingListItem::SelectAndFocusSettingItem()
+{
+	UListView* OwningListView = Cast<UListView>(GetOwningListView());
+	UObject* ListItem = GetListItem();
+	if (OwningListView == nullptr || ListItem == nullptr)
+	{
+		return;
+	}
+
+	if (OwningListView->GetSelectedItem() != ListItem)
+	{
+		OwningListView->SetSelectedItem(ListItem);
+	}
+
+	if (APlayerController* OwningPlayer = GetOwningPlayer())
+	{
+		if (HasUserFocus(OwningPlayer) == false)
 		{
-			OwningListView->SetSelectedItem(ListItem);
+			SetUserFocus(OwningPlayer);
 		}
 	}
 }

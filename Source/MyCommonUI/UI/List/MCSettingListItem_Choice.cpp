@@ -114,22 +114,36 @@ bool UMCSettingListItem_Choice::StepOption(int32 InDirection)
 	}
 
 	const int32 NextOptionIndex = FMath::Clamp(SelectedOptionIndex + InDirection, 0, ChoiceParam->OptionArray.Num() - 1);
-	if (NextOptionIndex != SelectedOptionIndex)
-	{
-		SelectedOptionIndex = NextOptionIndex;
-		const FMCSettingChoiceOption& SelectedOption = ChoiceParam->OptionArray[SelectedOptionIndex];
-		UpdateOptionSelection(&SelectedOption, SelectedOptionIndex);
+	ApplyOptionSelection(*ChoiceParam, NextOptionIndex);
+	return true;
+}
 
-		if (UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get())
-		{
-			if (UserSettings->TrySetIntSetting(SettingTableRowName, SelectedOption.Value) == false)
-			{
-				UE_LOG(LogMyCommonUI, Warning, TEXT("선택 설정 저장 실패 [%s]: 일치하는 Config int32 프로퍼티가 없습니다."), *SettingTableRowName.ToString());
-			}
-		}
+void UMCSettingListItem_Choice::SelectOption(int32 InOptionIndex)
+{
+	if (const FMCSettingChoiceParam* ChoiceParam = GetChoiceParam())
+	{
+		ApplyOptionSelection(*ChoiceParam, InOptionIndex);
+	}
+}
+
+void UMCSettingListItem_Choice::ApplyOptionSelection(const FMCSettingChoiceParam& InChoiceParam, int32 InOptionIndex)
+{
+	if (InOptionIndex == SelectedOptionIndex || InChoiceParam.OptionArray.IsValidIndex(InOptionIndex) == false)
+	{
+		return;
 	}
 
-	return true;
+	SelectedOptionIndex = InOptionIndex;
+	const FMCSettingChoiceOption& SelectedOption = InChoiceParam.OptionArray[SelectedOptionIndex];
+	UpdateOptionSelection(&SelectedOption, SelectedOptionIndex);
+
+	if (UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get())
+	{
+		if (UserSettings->TrySetIntSetting(SettingTableRowName, SelectedOption.Value) == false)
+		{
+			UE_LOG(LogMyCommonUI, Warning, TEXT("선택 설정 저장 실패 [%s]: 일치하는 Config int32 프로퍼티가 없습니다."), *SettingTableRowName.ToString());
+		}
+	}
 }
 
 void UMCSettingListItem_Choice::OnUserSettingChanged(FName InPropertyName)

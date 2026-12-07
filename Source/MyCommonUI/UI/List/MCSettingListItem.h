@@ -17,11 +17,13 @@ protected:
 	virtual void NativeOnListItemObjectSet(UObject* InListItemObject) override;
 	virtual void NativeOnEntryReleased() override;
 	virtual void NativeOnHovered() override;
+	virtual void NativeOnClicked() override;
 
 	// 항목 데이터가 연결된 뒤 파생 클래스별 UI 갱신
 	virtual void UpdateSettingItem() {}
 
 	const FMCSettingTableRowData* GetSettingTableRowData() const;
+	void SelectAndFocusSettingItem();
 
 private:
 	void UpdateNameText();

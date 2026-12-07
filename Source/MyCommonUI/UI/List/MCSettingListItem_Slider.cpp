@@ -1,9 +1,7 @@
 ﻿#include "UI/List/MCSettingListItem_Slider.h"
 #include "CommonTextBlock.h"
-#include "Components/ListView.h"
 #include "Components/Slider.h"
 #include "Data/DataTable/MCSettingTableRowData.h"
-#include "GameFramework/PlayerController.h"
 #include "Input/NavigationReply.h"
 #include "MyCommonUI.h"
 #include "Settings/MCGameUserSettings.h"
@@ -218,18 +216,7 @@ void UMCSettingListItem_Slider::OnSliderValueChanged(float InValue)
 
 void UMCSettingListItem_Slider::OnSliderMouseCaptureBegin()
 {
-	if (UListView* OwningListView = Cast<UListView>(GetOwningListView()))
-	{
-		if (UObject* ListItem = GetListItem())
-		{
-			OwningListView->SetSelectedItem(ListItem);
-		}
-	}
-
-	if (APlayerController* OwningPlayer = GetOwningPlayer())
-	{
-		SetUserFocus(OwningPlayer);
-	}
+	SelectAndFocusSettingItem();
 }
 
 void UMCSettingListItem_Slider::OnUserSettingChanged(FName InPropertyName)

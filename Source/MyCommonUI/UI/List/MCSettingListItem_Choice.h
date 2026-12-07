@@ -22,9 +22,12 @@ protected:
 	virtual void RebuildOptions(const FMCSettingChoiceParam* InChoiceParam) {}
 	virtual void UpdateOptionSelection(const FMCSettingChoiceOption* InSelectedOption, int32 InSelectedOptionIndex) {}
 
+	bool StepOption(int32 InDirection);
+	void SelectOption(int32 InOptionIndex);
+
 private:
 	const FMCSettingChoiceParam* GetChoiceParam() const;
-	bool StepOption(int32 InDirection);
+	void ApplyOptionSelection(const FMCSettingChoiceParam& InChoiceParam, int32 InOptionIndex);
 	void RefreshSelection(const FMCSettingChoiceParam* InChoiceParam);
 	void OnUserSettingChanged(FName InPropertyName);
 
