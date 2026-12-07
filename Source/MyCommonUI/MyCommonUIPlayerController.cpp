@@ -2,6 +2,8 @@
 
 
 #include "MyCommonUIPlayerController.h"
+#include "CommonInputBaseTypes.h"
+#include "CommonInputSubsystem.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
@@ -111,6 +113,7 @@ void AMyCommonUIPlayerController::ReceivedPlayer()
 		if (const UMCGameUserSettings* GameUserSettings = UMCGameUserSettings::Get())
 		{
 			ForceFeedbackScale = FMath::Clamp(GameUserSettings->GetGamepad_VibrationIntensity(), 0.0f, 1.0f);
+			ApplyGamepadButtonIconStyle(GameUserSettings->GetGamepad_ButtonIconStyle());
 		}
 	}
 
@@ -170,6 +173,34 @@ void AMyCommonUIPlayerController::ApplyGamepadStickLayout()
 	if (InputSubsystem->HasMappingContext(DesiredContext) == false)
 	{
 		InputSubsystem->AddMappingContext(DesiredContext, Priority);
+	}
+}
+
+void AMyCommonUIPlayerController::ApplyGamepadButtonIconStyle(int32 InIconStyle) const
+{
+	UCommonInputSubsystem* CommonInputSubsystem = ULocalPlayer::GetSubsystem<UCommonInputSubsystem>(GetLocalPlayer());
+	const UCommonInputPlatformSettings* PlatformSettings = UCommonInputPlatformSettings::Get();
+	if (CommonInputSubsystem == nullptr || PlatformSettings == nullptr || PlatformSettings->CanChangeGamepadType() == false)
+	{
+		return;
+	}
+
+	FName GamepadName = FCommonInputDefaults::GamepadGeneric;
+	switch (InIconStyle)
+	{
+	case static_cast<int32>(EMCGamepadButtonIconStyle::PlayStation):
+		GamepadName = FName(TEXT("PlayStation"));
+		break;
+	case static_cast<int32>(EMCGamepadButtonIconStyle::Nintendo):
+		GamepadName = FName(TEXT("Nintendo"));
+		break;
+	default:
+		break;
+	}
+
+	if (CommonInputSubsystem->GetCurrentGamepadName() != GamepadName)
+	{
+		CommonInputSubsystem->SetGamepadInputType(GamepadName);
 	}
 }
 

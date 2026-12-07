@@ -112,4 +112,8 @@ private:
 	UPROPERTY(Config)
 	int32 Gamepad_StickLayout = 0;
 	MC_SETTING_GETTER_HOOK(int32, Gamepad_StickLayout)
+
+	UPROPERTY(Config)
+	int32 Gamepad_ButtonIconStyle = 0;
+	MC_SETTING_GETTER_HOOK(int32, Gamepad_ButtonIconStyle)
 };

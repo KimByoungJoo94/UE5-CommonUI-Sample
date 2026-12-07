@@ -45,6 +45,7 @@ void UMCGameUserSettings::SetToDefaults()
 	Gamepad_InvertVerticalLook = 0;
 	Gamepad_InvertHorizontalLook = 0;
 	Gamepad_StickLayout = 0;
+	Gamepad_ButtonIconStyle = 0;
 }
 
 void UMCGameUserSettings::ApplyNonResolutionSettings()
@@ -278,6 +279,31 @@ void UMCGameUserSettings::InnerSetGamepad_StickLayout()
 			if (AMyCommonUIPlayerController* PlayerController = Cast<AMyCommonUIPlayerController>(It->Get()))
 			{
 				PlayerController->ApplyGamepadStickLayout();
+			}
+		}
+	}
+}
+
+void UMCGameUserSettings::InnerSetGamepad_ButtonIconStyle()
+{
+	if (GEngine == nullptr)
+	{
+		return;
+	}
+
+	for (const FWorldContext& WorldContext : GEngine->GetWorldContexts())
+	{
+		const UWorld* World = WorldContext.World();
+		if (World == nullptr || World->IsGameWorld() == false)
+		{
+			continue;
+		}
+
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			if (AMyCommonUIPlayerController* PlayerController = Cast<AMyCommonUIPlayerController>(It->Get()))
+			{
+				PlayerController->ApplyGamepadButtonIconStyle(Gamepad_ButtonIconStyle);
 			}
 		}
 	}
