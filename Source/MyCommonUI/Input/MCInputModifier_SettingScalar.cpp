@@ -20,8 +20,8 @@ FInputActionValue UMCInputModifier_SettingScalar::ModifyRaw_Implementation(const
 
 	if (SensitivityType == EMCLookSensitivityType::Mouse)
 	{
-		ScalarX = UserSettings->GetKeyboardMouse_MouseSensitivity();
-		ScalarY = ScalarX;
+		ScalarX = UserSettings->GetKeyboardMouse_HorizontalMouseSensitivity();
+		ScalarY = UserSettings->GetKeyboardMouse_VerticalMouseSensitivity();
 	}
 	else
 	{

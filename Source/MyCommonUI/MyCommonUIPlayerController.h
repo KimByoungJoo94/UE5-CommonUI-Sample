@@ -68,6 +68,9 @@ protected:
 public:
 	UMCRootLayout* GetRootLayout() const { return RootLayout; }
 
+	UFUNCTION(Exec)
+	void TestVibration();
+
 protected:
 	virtual void ReceivedPlayer() override;
 

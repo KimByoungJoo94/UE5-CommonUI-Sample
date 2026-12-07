@@ -57,8 +57,12 @@ private:
 	TMap<FName, FCachedFloatSetting> CachedFloatSettingMap;
 
 	UPROPERTY(Config)
-	float KeyboardMouse_MouseSensitivity = 1.0f;
-	MC_SETTING_GETTER(float, KeyboardMouse_MouseSensitivity)
+	float KeyboardMouse_HorizontalMouseSensitivity = 1.0f;
+	MC_SETTING_GETTER(float, KeyboardMouse_HorizontalMouseSensitivity)
+
+	UPROPERTY(Config)
+	float KeyboardMouse_VerticalMouseSensitivity = 1.0f;
+	MC_SETTING_GETTER(float, KeyboardMouse_VerticalMouseSensitivity)
 
 	UPROPERTY(Config)
 	float Gamepad_HorizontalLookSensitivity = 1.0f;
@@ -75,4 +79,12 @@ private:
 	UPROPERTY(Config)
 	float Gamepad_RightStickDeadZone = 0.2f;
 	MC_SETTING_GETTER(float, Gamepad_RightStickDeadZone)
+
+	UPROPERTY(Config)
+	float Gamepad_VibrationIntensity = 1.0f;
+	MC_SETTING_GETTER_HOOK(float, Gamepad_VibrationIntensity)
+
+	UPROPERTY(Config)
+	float Gamepad_LookResponseExponent = 1.0f;
+	MC_SETTING_GETTER(float, Gamepad_LookResponseExponent)
 };

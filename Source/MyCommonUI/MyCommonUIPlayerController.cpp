@@ -8,6 +8,7 @@
 #include "InputMappingContext.h"
 #include "Blueprint/UserWidget.h"
 #include "MyCommonUI.h"
+#include "Settings/MCGameUserSettings.h"
 #include "UI/MCRootLayout.h"
 #include "UserSettings/EnhancedInputUserSettings.h"
 #include "Widgets/Input/SVirtualJoystick.h"
@@ -85,6 +86,14 @@ void AMyCommonUIPlayerController::ReceivedPlayer()
 {
 	Super::ReceivedPlayer();
 
+	if (IsLocalController())
+	{
+		if (const UMCGameUserSettings* GameUserSettings = UMCGameUserSettings::Get())
+		{
+			ForceFeedbackScale = FMath::Clamp(GameUserSettings->GetGamepad_VibrationIntensity(), 0.0f, 1.0f);
+		}
+	}
+
 	const UEnhancedInputLocalPlayerSubsystem* InputSubsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
 	if (InputSubsystem == nullptr)
 	{
@@ -121,5 +130,12 @@ void AMyCommonUIPlayerController::OnOpenSettingActionStarted()
 	{
 		RootLayout->OpenSettingsScreen();
 	}
+}
+
+void AMyCommonUIPlayerController::TestVibration()
+{
+#if !UE_BUILD_SHIPPING
+	PlayDynamicForceFeedback(1.0f, 1.0f, true, true, true, true);
+#endif
 }
 /* ~MC */

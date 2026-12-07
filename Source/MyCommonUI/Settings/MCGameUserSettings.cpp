@@ -1,6 +1,8 @@
 ﻿#include "Settings/MCGameUserSettings.h"
 #include "Containers/ContainerAllocationPolicies.h"
 #include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Math/UnrealMathUtility.h"
 #include "UObject/UnrealType.h"
 
@@ -31,11 +33,14 @@ void UMCGameUserSettings::SetToDefaults()
 {
 	Super::SetToDefaults();
 
-	KeyboardMouse_MouseSensitivity = 1.0f;
+	KeyboardMouse_HorizontalMouseSensitivity = 1.0f;
+	KeyboardMouse_VerticalMouseSensitivity = 1.0f;
 	Gamepad_HorizontalLookSensitivity = 1.0f;
 	Gamepad_VerticalLookSensitivity = 1.0f;
 	Gamepad_LeftStickDeadZone = 0.2f;
 	Gamepad_RightStickDeadZone = 0.2f;
+	Gamepad_VibrationIntensity = 1.0f;
+	Gamepad_LookResponseExponent = 1.0f;
 }
 
 void UMCGameUserSettings::ApplyNonResolutionSettings()
@@ -145,4 +150,33 @@ const UMCGameUserSettings::FCachedFloatSetting* UMCGameUserSettings::FindCachedF
 	}
 
 	return CachedFloatSettingMap.Find(InPropertyName);
+}
+
+void UMCGameUserSettings::InnerSetGamepad_VibrationIntensity()
+{
+	if (GEngine == nullptr)
+	{
+		return;
+	}
+
+	const float ClampedScale = FMath::Clamp(Gamepad_VibrationIntensity, 0.0f, 1.0f);
+	for (const FWorldContext& WorldContext : GEngine->GetWorldContexts())
+	{
+		const UWorld* World = WorldContext.World();
+		if (World == nullptr || World->IsGameWorld() == false)
+		{
+			continue;
+		}
+
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			if (APlayerController* PlayerController = It->Get())
+			{
+				if (PlayerController->IsLocalController())
+				{
+					PlayerController->ForceFeedbackScale = ClampedScale;
+				}
+			}
+		}
+	}
 }
