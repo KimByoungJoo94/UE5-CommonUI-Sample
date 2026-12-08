@@ -55,6 +55,8 @@ public:
 	bool TrySetIntSetting(FName InPropertyName, int32 InValue);
 
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnSettingChanged, FName /*InPropertyName*/);
+
+public:
 	FOnSettingChanged OnSettingChanged;
 
 private:
@@ -116,4 +118,20 @@ private:
 	UPROPERTY(Config)
 	int32 Gamepad_ButtonIconStyle = 0;
 	MC_SETTING_GETTER_HOOK(int32, Gamepad_ButtonIconStyle)
+
+	UPROPERTY(Config)
+	int32 Display_WindowMode = EWindowMode::Windowed;
+	MC_SETTING_GETTER_HOOK(int32, Display_WindowMode)
+
+	UPROPERTY(Config)
+	int32 Display_Resolution = (1920 << 16) | 1080;
+	MC_SETTING_GETTER_HOOK(int32, Display_Resolution)
+
+	UPROPERTY(Config)
+	int32 Display_FrameRateLimit = 60;
+	MC_SETTING_GETTER_HOOK(int32, Display_FrameRateLimit)
+
+	UPROPERTY(Config)
+	int32 Display_VSync = 0;
+	MC_SETTING_GETTER_HOOK(int32, Display_VSync)
 };

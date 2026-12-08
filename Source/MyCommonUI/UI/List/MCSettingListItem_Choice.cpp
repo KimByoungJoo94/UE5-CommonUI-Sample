@@ -141,7 +141,8 @@ void UMCSettingListItem_Choice::ApplyOptionSelection(const FMCSettingChoiceParam
 	{
 		if (UserSettings->TrySetIntSetting(SettingTableRowName, SelectedOption.Value) == false)
 		{
-			UE_LOG(LogMyCommonUI, Warning, TEXT("선택 설정 저장 실패 [%s]: 일치하는 Config int32 프로퍼티가 없습니다."), *SettingTableRowName.ToString());
+			RefreshSelection(&InChoiceParam);
+			UE_LOG(LogMyCommonUI, Warning, TEXT("선택 설정 저장 실패 [%s]"), *SettingTableRowName.ToString());
 		}
 	}
 }

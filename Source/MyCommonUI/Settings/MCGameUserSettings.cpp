@@ -3,9 +3,11 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Helper/MCHelper.h"
 #include "Math/UnrealMathUtility.h"
 #include "MyCommonUIPlayerController.h"
 #include "UObject/UnrealType.h"
+#include "Widgets/SWindow.h"
 
 namespace
 {
@@ -46,10 +48,20 @@ void UMCGameUserSettings::SetToDefaults()
 	Gamepad_InvertHorizontalLook = 0;
 	Gamepad_StickLayout = 0;
 	Gamepad_ButtonIconStyle = 0;
+	Display_WindowMode = EWindowMode::Windowed;
+	Display_Resolution = (1920 << 16) | 1080;
+	Display_FrameRateLimit = 60;
+	Display_VSync = 0;
+
+	SetFullscreenMode(EWindowMode::Windowed);
+	SetScreenResolution(FMCHelper::DecodeDisplayResolution(Display_Resolution));
+	ConfirmVideoMode();
 }
 
 void UMCGameUserSettings::ApplyNonResolutionSettings()
 {
+	SetFrameRateLimit(static_cast<float>(Display_FrameRateLimit));
+	SetVSyncEnabled(Display_VSync != 0);
 	Super::ApplyNonResolutionSettings();
 
 	for (const TPair<FName, FCachedFloatSetting>& Pair : CachedFloatSettingMap)
@@ -62,7 +74,11 @@ void UMCGameUserSettings::ApplyNonResolutionSettings()
 
 	for (const TPair<FName, FCachedIntSetting>& Pair : CachedIntSettingMap)
 	{
-		if (Pair.Value.InnerSetFunc)
+		if (Pair.Value.InnerSetFunc
+			&& Pair.Value.InnerSetFunc != &ThisClass::InnerSetDisplay_WindowMode
+			&& Pair.Value.InnerSetFunc != &ThisClass::InnerSetDisplay_Resolution
+			&& Pair.Value.InnerSetFunc != &ThisClass::InnerSetDisplay_FrameRateLimit
+			&& Pair.Value.InnerSetFunc != &ThisClass::InnerSetDisplay_VSync)
 		{
 			(this->*(Pair.Value.InnerSetFunc))();
 		}
@@ -132,6 +148,15 @@ bool UMCGameUserSettings::TryGetIntSetting(FName InPropertyName, int32& OutValue
 	}
 
 	OutValue = CachedSetting->Property->GetPropertyValue_InContainer(this);
+	if (InPropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, Display_WindowMode))
+	{
+		if (const TSharedPtr<SWindow> GameWindow = FMCHelper::GetDisplayGameWindow())
+		{
+			OutValue = GameWindow->GetWindowMode() == EWindowMode::Windowed
+				? EWindowMode::Windowed : EWindowMode::WindowedFullscreen;
+		}
+	}
+
 	return true;
 }
 
@@ -143,8 +168,45 @@ bool UMCGameUserSettings::TrySetIntSetting(FName InPropertyName, int32 InValue)
 		return false;
 	}
 
+	const bool bIsWindowMode = InPropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, Display_WindowMode);
+	bool bDisplayChanged = false;
+	if (bIsWindowMode)
+	{
+		const TSharedPtr<SWindow> GameWindow = FMCHelper::GetDisplayGameWindow();
+		if (GameWindow.IsValid() == false)
+		{
+			return false;
+		}
+
+		bDisplayChanged = GameWindow->GetWindowMode() != InValue;
+	}
+
+	if (bIsWindowMode && InValue != EWindowMode::Windowed && InValue != EWindowMode::WindowedFullscreen)
+	{
+		return false;
+	}
+
+	if (InPropertyName == GET_MEMBER_NAME_CHECKED(ThisClass, Display_Resolution))
+	{
+		const FIntPoint Resolution = FMCHelper::DecodeDisplayResolution(InValue);
+		if (Resolution.X <= 0 || Resolution.Y <= 0)
+		{
+			return false;
+		}
+
+		if (const TSharedPtr<SWindow> GameWindow = FMCHelper::GetDisplayGameWindow())
+		{
+			if (GameWindow->GetWindowMode() == EWindowMode::Windowed)
+			{
+				const FVector2f WindowSize = GameWindow->GetClientRectInScreen().GetSize2f();
+				bDisplayChanged = FMath::RoundToInt(WindowSize.X) != Resolution.X
+					|| FMath::RoundToInt(WindowSize.Y) != Resolution.Y;
+			}
+		}
+	}
+
 	const int32 CurrentValue = CachedSetting->Property->GetPropertyValue_InContainer(this);
-	if (CurrentValue != InValue)
+	if (CurrentValue != InValue || bDisplayChanged)
 	{
 		CachedSetting->Property->SetPropertyValue_InContainer(this, InValue);
 
@@ -307,4 +369,53 @@ void UMCGameUserSettings::InnerSetGamepad_ButtonIconStyle()
 			}
 		}
 	}
+}
+
+void UMCGameUserSettings::InnerSetDisplay_WindowMode()
+{
+	SetFullscreenMode(static_cast<EWindowMode::Type>(Display_WindowMode));
+	if (Display_WindowMode == EWindowMode::Windowed)
+	{
+		const FIntPoint Resolution = FMCHelper::DecodeDisplayResolution(Display_Resolution);
+		if (Resolution.X > 0 && Resolution.Y > 0)
+		{
+			SetScreenResolution(Resolution);
+		}
+	}
+
+	ApplyResolutionSettings(false);
+	ConfirmVideoMode();
+}
+
+void UMCGameUserSettings::InnerSetDisplay_Resolution()
+{
+	const TSharedPtr<SWindow> GameWindow = FMCHelper::GetDisplayGameWindow();
+	if (GameWindow.IsValid() == false || GameWindow->GetWindowMode() != EWindowMode::Windowed)
+	{
+		return;
+	}
+
+	SetFullscreenMode(EWindowMode::Windowed);
+	const FIntPoint Resolution = FMCHelper::DecodeDisplayResolution(Display_Resolution);
+	if (Resolution.X > 0 && Resolution.Y > 0)
+	{
+		SetScreenResolution(Resolution);
+	}
+
+	ApplyResolutionSettings(false);
+	ConfirmVideoMode();
+}
+
+void UMCGameUserSettings::InnerSetDisplay_FrameRateLimit()
+{
+	SetFrameRateLimit(static_cast<float>(Display_FrameRateLimit));
+	
+	Super::ApplyNonResolutionSettings();
+}
+
+void UMCGameUserSettings::InnerSetDisplay_VSync()
+{
+	SetVSyncEnabled(Display_VSync != 0);
+	
+	Super::ApplyNonResolutionSettings();
 }
