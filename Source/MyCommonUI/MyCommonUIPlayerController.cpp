@@ -91,7 +91,7 @@ void AMyCommonUIPlayerController::SetupInputComponent()
 
 		if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(InputComponent))
 		{
-			EnhancedInputComponent->BindAction(ControllerInputData.OpenSettingAction, ETriggerEvent::Started, this, &ThisClass::OnOpenSettingActionStarted);
+			EnhancedInputComponent->BindAction(ControllerInputData.OpenSettingAction, ETriggerEvent::Started, this, &ThisClass::OnOpenPauseMenuActionStarted);
 		}
 		/* ~MC */
 	}
@@ -264,11 +264,11 @@ void AMyCommonUIPlayerController::InitializeRootLayout()
 	}
 }
 
-void AMyCommonUIPlayerController::OnOpenSettingActionStarted()
+void AMyCommonUIPlayerController::OnOpenPauseMenuActionStarted()
 {
 	if (RootLayout)
 	{
-		RootLayout->OpenSettingsScreen();
+		RootLayout->OpenPauseMenu();
 	}
 }
 

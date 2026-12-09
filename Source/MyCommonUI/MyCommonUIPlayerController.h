@@ -88,7 +88,7 @@ protected:
 private:
 	void InitializeRootLayout();
 	
-	void OnOpenSettingActionStarted();
+	void OnOpenPauseMenuActionStarted();
 	void CreateSwappedStickMappingContext(const UEnhancedInputLocalPlayerSubsystem& InInputSubsystem);
 
 private:

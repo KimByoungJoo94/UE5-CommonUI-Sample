@@ -5,6 +5,7 @@
 #include "Engine/EngineBaseTypes.h"
 #include "Engine/World.h"
 #include "MyCommonUIPlayerController.h"
+#include "UI/Menu/MCPauseMenuWidget.h"
 
 UMCRootLayout* UMCRootLayout::Get(const UObject* InWorldContextObject)
 {
@@ -38,14 +39,30 @@ TOptional<FUIInputConfig> UMCRootLayout::GetDesiredInputConfig() const
 
 void UMCRootLayout::OpenSettingsScreen()
 {
-	const bool bHasActiveModal = ModalStack && ModalStack->GetActiveWidget() != nullptr;
-	if (bHasActiveModal)
+	if (ModalStack && ModalStack->GetNumWidgets() > 0)
 	{
 		return;
 	}
 
-	if (ScreenStack && SettingsScreenClass && ScreenStack->GetActiveWidget() == nullptr)
+	if (WidgetStack && SettingsScreenClass)
 	{
-		ScreenStack->AddWidget(SettingsScreenClass);
+		const TArray<UCommonActivatableWidget*>& WidgetArray = WidgetStack->GetWidgetList();
+		if (WidgetArray.IsEmpty() || WidgetArray.Last()->IsA(SettingsScreenClass) == false)
+		{
+			WidgetStack->AddWidget(SettingsScreenClass);
+		}
+	}
+}
+
+void UMCRootLayout::OpenPauseMenu()
+{
+	if (ModalStack && ModalStack->GetNumWidgets() > 0)
+	{
+		return;
+	}
+
+	if (WidgetStack && PauseMenuClass && WidgetStack->GetNumWidgets() == 0)
+	{
+		WidgetStack->AddWidget(PauseMenuClass);
 	}
 }
