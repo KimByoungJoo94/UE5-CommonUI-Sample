@@ -1,35 +1,66 @@
 ﻿#include "UI/MCRootLayout.h"
 #include "Blueprint/UserWidget.h"
 #include "CommonInputModeTypes.h"
-#include "Engine/Engine.h"
 #include "Engine/EngineBaseTypes.h"
-#include "Engine/World.h"
-#include "MyCommonUIPlayerController.h"
+#include "Engine/GameInstance.h"
+#include "Input/CommonUIActionRouterBase.h"
+#include "Data/DataTable/MCPopupTableRowData.h"
+#include "Subsystem/MCGameDataSubsystem.h"
 #include "UI/Menu/MCPauseMenuWidget.h"
+#include "UI/Modal/MCModalWidget.h"
 
-UMCRootLayout* UMCRootLayout::Get(const UObject* InWorldContextObject)
+void UMCRootLayout::NativeOnInitialized()
 {
-	if (InWorldContextObject == nullptr)
+	Super::NativeOnInitialized();
+
+	if (ModalStack)
 	{
-		return nullptr;
+		ModalStack->OnDisplayedWidgetChanged().AddUObject(this, &ThisClass::OnDisplayedModalWidgetChanged);
+		OnDisplayedModalWidgetChanged(ModalStack->GetActiveWidget());
+	}
+}
+
+void UMCRootLayout::OnDisplayedModalWidgetChanged(UCommonActivatableWidget* InDisplayedModalWidget)
+{
+	if (WidgetStack == nullptr)
+	{
+		return;
 	}
 
-	if (const UUserWidget* Widget = Cast<UUserWidget>(InWorldContextObject))
+	const UMCModalWidget* ModalWidget = Cast<UMCModalWidget>(InDisplayedModalWidget);
+	if (ModalWidget && ModalWidget->ShouldBlockWidgetStackInput())
 	{
-		if (const AMyCommonUIPlayerController* PlayerController = Widget->GetOwningPlayer<AMyCommonUIPlayerController>())
+		if (WidgetStackEnabledBeforeModal.IsSet() == false)
 		{
-			return PlayerController->GetRootLayout();
+			WidgetStackEnabledBeforeModal = WidgetStack->GetIsEnabled();
+			WidgetStack->SetIsEnabled(false);
 		}
 	}
-
-	const UWorld* World = GEngine ? GEngine->GetWorldFromContextObject(InWorldContextObject, EGetWorldErrorMode::ReturnNull) : nullptr;
-	if (World == nullptr)
+	else if (WidgetStackEnabledBeforeModal.IsSet())
 	{
-		return nullptr;
+		const bool bRestoreWidgetStackEnabled = WidgetStackEnabledBeforeModal.GetValue();
+		WidgetStackEnabledBeforeModal.Reset();
+		WidgetStack->SetIsEnabled(bRestoreWidgetStackEnabled);
+
+		if (bRestoreWidgetStackEnabled && WidgetStack->GetActiveWidget())
+		{
+			if (UCommonUIActionRouterBase* ActionRouter = UCommonUIActionRouterBase::Get(*this))
+			{
+				ActionRouter->RefreshActiveRootFocus();
+			}
+		}
+	}
+}
+
+bool UMCRootLayout::ShouldBlockWidgetStackPush() const
+{
+	if (WidgetStackEnabledBeforeModal.IsSet())
+	{
+		return true;
 	}
 
-	const AMyCommonUIPlayerController* PlayerController = World->GetFirstPlayerController<AMyCommonUIPlayerController>();
-	return PlayerController ? PlayerController->GetRootLayout() : nullptr;
+	// Existing modal widgets, such as key capture, retain their original push guard.
+	return ModalStack && ModalStack->GetNumWidgets() > 0 && Cast<UMCModalWidget>(ModalStack->GetActiveWidget()) == nullptr;
 }
 
 TOptional<FUIInputConfig> UMCRootLayout::GetDesiredInputConfig() const
@@ -37,9 +68,9 @@ TOptional<FUIInputConfig> UMCRootLayout::GetDesiredInputConfig() const
 	return FUIInputConfig(ECommonInputMode::Game, EMouseCaptureMode::CapturePermanently_IncludingInitialMouseDown);
 }
 
-void UMCRootLayout::OpenSettingsScreen()
+void UMCRootLayout::PushSettingsScreen()
 {
-	if (ModalStack && ModalStack->GetNumWidgets() > 0)
+	if (ShouldBlockWidgetStackPush())
 	{
 		return;
 	}
@@ -54,9 +85,9 @@ void UMCRootLayout::OpenSettingsScreen()
 	}
 }
 
-void UMCRootLayout::OpenPauseMenu()
+void UMCRootLayout::PushPauseMenu()
 {
-	if (ModalStack && ModalStack->GetNumWidgets() > 0)
+	if (ShouldBlockWidgetStackPush())
 	{
 		return;
 	}
@@ -65,4 +96,29 @@ void UMCRootLayout::OpenPauseMenu()
 	{
 		WidgetStack->AddWidget(PauseMenuClass);
 	}
+}
+
+UMCPopupWidget* UMCRootLayout::PushPopup(FName InPopupRowName, FOnPopupResult InOnPopupResult)
+{
+	if (ModalStack == nullptr || InPopupRowName.IsNone())
+	{
+		return nullptr;
+	}
+
+	const UMCGameDataSubsystem* GameDataSubsystem = UGameInstance::GetSubsystem<UMCGameDataSubsystem>(GetGameInstance());
+	const FMCPopupTableRowData* PopupRowData = GameDataSubsystem
+		? GameDataSubsystem->GetDataRow<FMCPopupTableRowData>(InPopupRowName) : nullptr;
+	if (PopupRowData == nullptr || PopupRowData->PopupWidgetClass == nullptr)
+	{
+		return nullptr;
+	}
+
+	UMCPopupWidget* PopupWidget = CreateWidget<UMCPopupWidget>(this, PopupRowData->PopupWidgetClass);
+	if (PopupWidget == nullptr || PopupWidget->InitializePopup(InPopupRowName, MoveTemp(InOnPopupResult)) == false)
+	{
+		return nullptr;
+	}
+
+	ModalStack->AddWidgetInstance(*PopupWidget);
+	return PopupWidget;
 }

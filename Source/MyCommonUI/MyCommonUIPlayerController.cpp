@@ -268,7 +268,7 @@ void AMyCommonUIPlayerController::OnOpenPauseMenuActionStarted()
 {
 	if (RootLayout)
 	{
-		RootLayout->OpenPauseMenu();
+		RootLayout->PushPauseMenu();
 	}
 }
 

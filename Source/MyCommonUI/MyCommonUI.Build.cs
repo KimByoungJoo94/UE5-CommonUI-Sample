@@ -17,6 +17,7 @@ public class MyCommonUI : ModuleRules
 			"AIModule",
 			"StateTreeModule",
 			"GameplayStateTreeModule",
+			"GameplayTags",
 			"UMG",
 			"Slate",
             "CommonUI"
@@ -25,7 +26,6 @@ public class MyCommonUI : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[] { 
 			"AssetRegistry", 
 			"DeveloperSettings", 
-			"GameplayTags", 
 			"SlateCore", 
 			"CommonInput" 
 		});

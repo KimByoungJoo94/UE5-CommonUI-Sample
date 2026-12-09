@@ -6,6 +6,7 @@
 #include "Engine/LocalPlayer.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameplayTagContainer.h"
+#include "Helper/MCHelper.h"
 #include "MyCommonUI.h"
 #include "UI/MCRootLayout.h"
 #include "UI/Modal/MCPressAnyKeyModal.h"
@@ -47,7 +48,7 @@ void UMCSettingListItem_KeyBinding::NativeOnClicked()
 		return;
 	}
 
-	UMCRootLayout* RootLayout = UMCRootLayout::Get(this);
+	UMCRootLayout* RootLayout = FMCHelper::GetRootLayout(this);
 	if (RootLayout == nullptr)
 	{
 		return;

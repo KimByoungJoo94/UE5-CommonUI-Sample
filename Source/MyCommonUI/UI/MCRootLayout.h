@@ -2,6 +2,7 @@
 
 #include "CommonActivatableWidget.h"
 #include "Widgets/CommonActivatableWidgetContainer.h"
+#include "UI/Modal/MCPopupWidget.h"
 #include "MCRootLayout.generated.h"
 
 class UMCPauseMenuWidget;
@@ -13,12 +14,11 @@ class MYCOMMONUI_API UMCRootLayout : public UCommonActivatableWidget
 	GENERATED_BODY()
 
 public:
-	static UMCRootLayout* Get(const UObject* InWorldContextObject);
-
 	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;
 
-	void OpenSettingsScreen();
-	void OpenPauseMenu();
+	void PushSettingsScreen();
+	void PushPauseMenu();
+	UMCPopupWidget* PushPopup(FName InPopupRowName, FOnPopupResult InOnPopupResult);
 
 	template <typename WidgetT = UCommonActivatableWidget>
 	WidgetT* PushModalWidget(TSubclassOf<UCommonActivatableWidget> InModalWidgetClass)
@@ -31,6 +31,13 @@ public:
 	{
 		return ModalStack ? ModalStack->AddWidget<WidgetT>(InModalWidgetClass, InInitFunc) : nullptr;
 	}
+
+protected:
+	virtual void NativeOnInitialized() override;
+
+private:
+	void OnDisplayedModalWidgetChanged(UCommonActivatableWidget* InDisplayedModalWidget);
+	bool ShouldBlockWidgetStackPush() const;
 
 protected:
 	// 메뉴와 화면의 탐색 스택 (일시정지 메뉴, 설정 화면 등)
@@ -50,4 +57,6 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "MyCommonUI")
 	TSubclassOf<UCommonActivatableWidget> CharacterScreenClass;
+
+	TOptional<bool> WidgetStackEnabledBeforeModal;
 };

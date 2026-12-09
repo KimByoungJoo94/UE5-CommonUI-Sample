@@ -4,6 +4,7 @@
 #include "MCPauseMenuWidget.generated.h"
 
 class UCommonButtonBase;
+struct FGameplayTag;
 
 UCLASS(Abstract, Blueprintable)
 class MYCOMMONUI_API UMCPauseMenuWidget : public UMCMenuWidget
@@ -24,6 +25,7 @@ private:
 	void OnSettingsButtonClicked();
 	void OnReturnToTitleButtonClicked();
 	void OnQuitGameButtonClicked();
+	void OnQuitGamePopupResult(FGameplayTag InPopupResultTag);
 
 private:
 	UPROPERTY(meta = (BindWidget))

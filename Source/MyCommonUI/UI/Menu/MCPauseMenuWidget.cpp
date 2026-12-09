@@ -1,4 +1,4 @@
-#include "UI/Menu/MCPauseMenuWidget.h"
+﻿#include "UI/Menu/MCPauseMenuWidget.h"
 #include "CommonButtonBase.h"
 #include "CommonInputModeTypes.h"
 #include "CommonInputSettings.h"
@@ -6,6 +6,8 @@
 #include "ICommonInputModule.h"
 #include "Input/CommonUIInputTypes.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Helper/MCGameplayTags.h"
+#include "Helper/MCHelper.h"
 #include "UI/MCRootLayout.h"
 
 UMCPauseMenuWidget::UMCPauseMenuWidget(const FObjectInitializer& InObjectInitializer)
@@ -29,6 +31,15 @@ void UMCPauseMenuWidget::NativeOnInitialized()
 	ReturnToTitleButton->OnClicked().AddUObject(this, &ThisClass::OnReturnToTitleButtonClicked);
 	QuitGameButton->OnClicked().AddUObject(this, &ThisClass::OnQuitGameButtonClicked);
 
+	const auto BindMouseHoverFocus = [](UCommonButtonBase& InButton)
+	{
+		InButton.OnHovered().AddStatic(&FMCHelper::FocusWidgetOnMouseHover, static_cast<UUserWidget*>(&InButton));
+	};
+	BindMouseHoverFocus(*ResumeButton);
+	BindMouseHoverFocus(*SettingsButton);
+	BindMouseHoverFocus(*ReturnToTitleButton);
+	BindMouseHoverFocus(*QuitGameButton);
+
 	const FDataTableRowHandle ConfirmAction = ICommonInputModule::GetSettings().GetDefaultClickAction();
 	if (ConfirmAction.IsNull() == false)
 	{
@@ -51,9 +62,9 @@ void UMCPauseMenuWidget::OnResumeButtonClicked()
 
 void UMCPauseMenuWidget::OnSettingsButtonClicked()
 {
-	if (UMCRootLayout* RootLayout = UMCRootLayout::Get(this))
+	if (UMCRootLayout* RootLayout = FMCHelper::GetRootLayout(this))
 	{
-		RootLayout->OpenSettingsScreen();
+		RootLayout->PushSettingsScreen();
 	}
 }
 
@@ -62,6 +73,14 @@ void UMCPauseMenuWidget::OnReturnToTitleButtonClicked()
 }
 
 void UMCPauseMenuWidget::OnQuitGameButtonClicked()
+{	
+	FMCHelper::ShowPopup(this, TEXT("ConfirmQuitGame"), FOnPopupResult::CreateUObject(this, &ThisClass::OnQuitGamePopupResult));
+}
+
+void UMCPauseMenuWidget::OnQuitGamePopupResult(FGameplayTag InPopupResultTag)
 {
-	UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false);
+	if (InPopupResultTag.MatchesTagExact(MCGameplayTags::PopupResultOk))
+	{
+		UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false);
+	}
 }
