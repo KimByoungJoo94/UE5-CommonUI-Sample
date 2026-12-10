@@ -7,6 +7,7 @@
 #include "Data/DataTable/MCPopupTableRowData.h"
 #include "Subsystem/MCGameDataSubsystem.h"
 #include "UI/Menu/MCPauseMenuWidget.h"
+#include "UI/Menu/MCTitleMenuWidget.h"
 #include "UI/Modal/MCModalWidget.h"
 
 void UMCRootLayout::NativeOnInitialized()
@@ -95,6 +96,21 @@ void UMCRootLayout::PushPauseMenu()
 	if (WidgetStack && PauseMenuClass && WidgetStack->GetNumWidgets() == 0)
 	{
 		WidgetStack->AddWidget(PauseMenuClass);
+	}
+}
+
+void UMCRootLayout::PushTitleMenu()
+{
+	WBP_PlayerHUD->SetVisibility(ESlateVisibility::Collapsed);
+
+	if (ShouldBlockWidgetStackPush())
+	{
+		return;
+	}
+
+	if (WidgetStack && TitleMenuClass && WidgetStack->GetNumWidgets() == 0)
+	{
+		WidgetStack->AddWidget(TitleMenuClass);
 	}
 }
 

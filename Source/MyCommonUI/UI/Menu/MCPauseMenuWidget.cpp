@@ -5,6 +5,7 @@
 #include "Engine/EngineBaseTypes.h"
 #include "ICommonInputModule.h"
 #include "Input/CommonUIInputTypes.h"
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Helper/MCGameplayTags.h"
 #include "Helper/MCHelper.h"
@@ -70,6 +71,15 @@ void UMCPauseMenuWidget::OnSettingsButtonClicked()
 
 void UMCPauseMenuWidget::OnReturnToTitleButtonClicked()
 {
+	FMCHelper::ShowPopup(this, TEXT("ConfirmReturnToTitle"), FOnPopupResult::CreateUObject(this, &ThisClass::OnReturnToTitlePopupResult));
+}
+
+void UMCPauseMenuWidget::OnReturnToTitlePopupResult(FGameplayTag InPopupResultTag)
+{
+	if (InPopupResultTag.MatchesTagExact(MCGameplayTags::PopupResultOk))
+	{
+		UGameplayStatics::OpenLevel(this, FName(TEXT("/Game/MyCommonUI/Level/LV_Title")));
+	}
 }
 
 void UMCPauseMenuWidget::OnQuitGameButtonClicked()

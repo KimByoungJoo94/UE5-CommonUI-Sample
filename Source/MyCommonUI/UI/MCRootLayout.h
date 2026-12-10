@@ -6,6 +6,7 @@
 #include "MCRootLayout.generated.h"
 
 class UMCPauseMenuWidget;
+class UMCTitleMenuWidget;
 
 // 플레이어 화면 최상위 레이아웃 (화면 탐색과 팝업 스택 관리)
 UCLASS(Abstract, Blueprintable)
@@ -18,6 +19,7 @@ public:
 
 	void PushSettingsScreen();
 	void PushPauseMenu();
+	void PushTitleMenu();
 	UMCPopupWidget* PushPopup(FName InPopupRowName, FOnPopupResult InOnPopupResult);
 
 	template <typename WidgetT = UCommonActivatableWidget>
@@ -40,6 +42,9 @@ private:
 	bool ShouldBlockWidgetStackPush() const;
 
 protected:
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UUserWidget> WBP_PlayerHUD;
+
 	// 메뉴와 화면의 탐색 스택 (일시정지 메뉴, 설정 화면 등)
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UCommonActivatableWidgetStack> WidgetStack;
@@ -49,6 +54,9 @@ protected:
 	TObjectPtr<UCommonActivatableWidgetStack> ModalStack;
 
 private:
+	UPROPERTY(EditDefaultsOnly, Category = "MyCommonUI")
+	TSubclassOf<UMCTitleMenuWidget> TitleMenuClass;
+
 	UPROPERTY(EditDefaultsOnly, Category = "MyCommonUI")
 	TSubclassOf<UMCPauseMenuWidget> PauseMenuClass;
 

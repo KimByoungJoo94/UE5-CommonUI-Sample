@@ -252,6 +252,20 @@ void AMyCommonUIPlayerController::CreateSwappedStickMappingContext(const UEnhanc
 	}
 }
 
+void AMyCommonUIPlayerController::PushTitleMenu()
+{
+	if (IsLocalPlayerController() == false)
+	{
+		return;
+	}
+
+	bTitleMenuRequested = true;
+	if (RootLayout)
+	{
+		RootLayout->PushTitleMenu();
+	}
+}
+
 void AMyCommonUIPlayerController::InitializeRootLayout()
 {
 	if (IsLocalPlayerController() && RootLayoutClass.Get())
@@ -260,13 +274,17 @@ void AMyCommonUIPlayerController::InitializeRootLayout()
 		if (RootLayout)
 		{
 			RootLayout->AddToPlayerScreen();
+			if (bTitleMenuRequested)
+			{
+				RootLayout->PushTitleMenu();
+			}
 		}
 	}
 }
 
 void AMyCommonUIPlayerController::OnOpenPauseMenuActionStarted()
 {
-	if (RootLayout)
+	if (RootLayout && bTitleMenuRequested == false)
 	{
 		RootLayout->PushPauseMenu();
 	}

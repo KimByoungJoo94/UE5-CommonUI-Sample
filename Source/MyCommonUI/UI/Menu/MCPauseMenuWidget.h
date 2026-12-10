@@ -25,6 +25,7 @@ private:
 	void OnSettingsButtonClicked();
 	void OnReturnToTitleButtonClicked();
 	void OnQuitGameButtonClicked();
+	void OnReturnToTitlePopupResult(FGameplayTag InPopupResultTag);
 	void OnQuitGamePopupResult(FGameplayTag InPopupResultTag);
 
 private:

@@ -76,6 +76,7 @@ protected:
 	/* MC 기본 템플릿과 구분 */
 public:
 	UMCRootLayout* GetRootLayout() const { return RootLayout; }
+	void PushTitleMenu();
 	void ApplyGamepadStickLayout();
 	void ApplyGamepadButtonIconStyle(int32 InIconStyle) const;
 
@@ -106,5 +107,7 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "MyCommonUI")
 	FMCControllerInputData ControllerInputData;	
+
+	bool bTitleMenuRequested = false;
 	/* ~MC */
 };
