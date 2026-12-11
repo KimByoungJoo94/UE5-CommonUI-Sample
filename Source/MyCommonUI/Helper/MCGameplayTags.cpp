@@ -10,6 +10,12 @@ namespace MCGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(SettingDisplayFrameRateLimit, "Setting.Display.FrameRateLimit");
 	UE_DEFINE_GAMEPLAY_TAG(SettingDisplayVSync, "Setting.Display.VSync");
 
+	UE_DEFINE_GAMEPLAY_TAG(SettingGraphicPreset, "Setting.Graphic.Preset");
+	UE_DEFINE_GAMEPLAY_TAG(SettingGraphicRenderScale, "Setting.Graphic.RenderScale");
+	UE_DEFINE_GAMEPLAY_TAG(SettingGraphicShadowQuality, "Setting.Graphic.ShadowQuality");
+	UE_DEFINE_GAMEPLAY_TAG(SettingGraphicTextureQuality, "Setting.Graphic.TextureQuality");
+	UE_DEFINE_GAMEPLAY_TAG(SettingGraphicAntiAliasingQuality, "Setting.Graphic.AntiAliasingQuality");
+
 	UE_DEFINE_GAMEPLAY_TAG(SettingKeyboardMouseHorizontalSensitivity, "Setting.KeyboardMouse.HorizontalSensitivity");
 	UE_DEFINE_GAMEPLAY_TAG(SettingKeyboardMouseVerticalSensitivity, "Setting.KeyboardMouse.VerticalSensitivity");
 
@@ -26,6 +32,12 @@ namespace MCGameplayTags
 
 	UE_DEFINE_GAMEPLAY_TAG(SettingOptionCommonOff, "SettingOption.Common.Off");
 	UE_DEFINE_GAMEPLAY_TAG(SettingOptionCommonOn, "SettingOption.Common.On");
+
+	UE_DEFINE_GAMEPLAY_TAG(SettingOptionQualityLow, "SettingOption.Quality.Low");
+	UE_DEFINE_GAMEPLAY_TAG(SettingOptionQualityMedium, "SettingOption.Quality.Medium");
+	UE_DEFINE_GAMEPLAY_TAG(SettingOptionQualityHigh, "SettingOption.Quality.High");
+	UE_DEFINE_GAMEPLAY_TAG(SettingOptionQualityEpic, "SettingOption.Quality.Epic");
+	UE_DEFINE_GAMEPLAY_TAG(SettingOptionQualityCustom, "SettingOption.Quality.Custom");
 
 	UE_DEFINE_GAMEPLAY_TAG(SettingOptionWindowModeWindowed, "SettingOption.WindowMode.Windowed");
 	UE_DEFINE_GAMEPLAY_TAG(SettingOptionWindowModeWindowedFullscreen, "SettingOption.WindowMode.WindowedFullscreen");

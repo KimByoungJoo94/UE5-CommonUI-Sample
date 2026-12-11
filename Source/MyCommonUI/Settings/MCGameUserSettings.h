@@ -3,6 +3,7 @@
 #include "GameFramework/GameUserSettings.h"
 #include "GameplayTagContainer.h"
 #include "Settings/MCGamepadSettingData.h"
+#include "Settings/MCGraphicSettingData.h"
 #include "Settings/MCKeyboardMouseSettingData.h"
 #include "Templates/Function.h"
 #include "MCGameUserSettings.generated.h"
@@ -18,13 +19,18 @@ private:
 	{
 		TFunction<bool(float& /*OutValue*/)> Getter;
 		TFunction<bool(float /*InValue*/, bool& /*bOutChanged*/)> Setter;
+		TFunction<void()> OnChanged;
 	};
 
 	struct FChoiceSettingHandler
 	{
 		TFunction<bool(FGameplayTag& /*OutOptionTag*/)> Getter;
 		TFunction<bool(FGameplayTag /*InOptionTag*/, bool& /*bOutChanged*/)> Setter;
+		TFunction<void()> OnChanged;
 	};
+
+	using FQualityGetterFunc = int32(UGameUserSettings::*)() const;
+	using FQualitySetterFunc = void(UGameUserSettings::*)(int32);
 
 public:
 	UMCGameUserSettings();
@@ -35,6 +41,7 @@ public:
 
 	const FMCKeyboardMouseSettingData& GetKeyboardMouseSettings() const { return KeyboardMouseSettings; }
 	const FMCGamepadSettingData& GetGamepadSettings() const { return GamepadSettings; }
+	const FMCGraphicSettingData& GetGraphicSettings() const { return GraphicSettings; }
 
 	bool HasFloatSetting(FGameplayTag InSettingTag) const;
 	bool HasChoiceSetting(FGameplayTag InSettingTag) const;
@@ -55,6 +62,7 @@ private:
 	void RegisterSettingHandlers();
 	void RegisterFloatMemberSetting(FGameplayTag InSettingTag, float& InOutMember, TFunction<void()> InOnApplied = nullptr);
 	void RegisterBoolChoiceSetting(FGameplayTag InSettingTag, bool& InOutMember, TFunction<void()> InOnApplied = nullptr);
+	void RegisterScalabilityQualitySetting(FGameplayTag InSettingTag, FQualityGetterFunc InGetter, FQualitySetterFunc InSetter);
 
 	bool TryGetDisplayWindowMode(FGameplayTag& OutOptionTag) const;
 	bool TrySetDisplayWindowMode(FGameplayTag InOptionTag, bool& bOutChanged);
@@ -64,6 +72,13 @@ private:
 	bool TrySetDisplayFrameRateLimit(FGameplayTag InOptionTag, bool& bOutChanged);
 	bool TryGetDisplayVSync(FGameplayTag& OutOptionTag) const;
 	bool TrySetDisplayVSync(FGameplayTag InOptionTag, bool& bOutChanged);
+
+	float GetCurrentRenderScale() const;
+	bool TryGetGraphicPreset(FGameplayTag& OutOptionTag) const;
+	bool TrySetGraphicPreset(FGameplayTag InOptionTag, bool& bOutChanged);
+	bool TryGetGraphicRenderScale(float& OutValue) const;
+	bool TrySetGraphicRenderScale(float InValue, bool& bOutChanged);
+	void BroadcastGraphicSubSettingsChanged();
 
 	void ApplyGamepadVibrationIntensity();
 	void ApplyGamepadStickLayout();
@@ -79,4 +94,7 @@ private:
 
 	UPROPERTY(Config)
 	FMCGamepadSettingData GamepadSettings;
+
+	UPROPERTY(Config)
+	FMCGraphicSettingData GraphicSettings;
 };

@@ -6,6 +6,7 @@
 #include "Helper/MCHelper.h"
 #include "Math/UnrealMathUtility.h"
 #include "MyCommonUIPlayerController.h"
+#include "Scalability.h"
 #include "Widgets/SWindow.h"
 
 namespace
@@ -20,6 +21,12 @@ namespace
 	{
 		FGameplayTag OptionTag;
 		float FrameRateLimit = 0.0f;
+	};
+
+	struct FQualityPresetEntry
+	{
+		FGameplayTag OptionTag;
+		int32 QualityLevel = 0;
 	};
 
 	TArray<FResolutionPresetEntry, TInlineAllocator<8>> GetResolutionPresets()
@@ -43,6 +50,44 @@ namespace
 			{ MCGameplayTags::SettingOptionFrameRateUnlimited, 0.0f },
 		};
 	}
+
+	TArray<FQualityPresetEntry, TInlineAllocator<4>> GetQualityPresets()
+	{
+		return {
+			{ MCGameplayTags::SettingOptionQualityLow, 0 },
+			{ MCGameplayTags::SettingOptionQualityMedium, 1 },
+			{ MCGameplayTags::SettingOptionQualityHigh, 2 },
+			{ MCGameplayTags::SettingOptionQualityEpic, 3 },
+		};
+	}
+
+	bool TryConvertQualityLevelToTag(int32 InQualityLevel, FGameplayTag& OutOptionTag)
+	{
+		for (const FQualityPresetEntry& Entry : GetQualityPresets())
+		{
+			if (Entry.QualityLevel == InQualityLevel)
+			{
+				OutOptionTag = Entry.OptionTag;
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	bool TryConvertTagToQualityLevel(FGameplayTag InOptionTag, int32& OutQualityLevel)
+	{
+		for (const FQualityPresetEntry& Entry : GetQualityPresets())
+		{
+			if (InOptionTag.MatchesTagExact(Entry.OptionTag))
+			{
+				OutQualityLevel = Entry.QualityLevel;
+				return true;
+			}
+		}
+
+		return false;
+	}
 }
 
 UMCGameUserSettings::UMCGameUserSettings()
@@ -56,12 +101,16 @@ void UMCGameUserSettings::SetToDefaults()
 
 	KeyboardMouseSettings = FMCKeyboardMouseSettingData{};
 	GamepadSettings = FMCGamepadSettingData{};
+	GraphicSettings = FMCGraphicSettingData{};
 
 	SetFullscreenMode(EWindowMode::Windowed);
 	SetScreenResolution(FIntPoint(1920, 1080));
 	ConfirmVideoMode();
 	SetFrameRateLimit(60.0f);
 	SetVSyncEnabled(false);
+
+	SetOverallScalabilityLevel(3);
+	SetResolutionScaleValueEx(FMath::RoundToFloat(ScalabilityQuality.ResolutionQuality));
 }
 
 void UMCGameUserSettings::ApplyNonResolutionSettings()
@@ -136,6 +185,10 @@ bool UMCGameUserSettings::TrySetFloatSetting(FGameplayTag InSettingTag, float In
 	{
 		SaveSettings();
 		OnSettingChanged.Broadcast(InSettingTag);
+		if (Handler->OnChanged)
+		{
+			Handler->OnChanged();
+		}
 	}
 
 	return true;
@@ -177,6 +230,10 @@ bool UMCGameUserSettings::TrySetChoiceSetting(FGameplayTag InSettingTag, FGamepl
 	{
 		SaveSettings();
 		OnSettingChanged.Broadcast(InSettingTag);
+		if (Handler->OnChanged)
+		{
+			Handler->OnChanged();
+		}
 	}
 
 	return true;
@@ -314,6 +371,26 @@ void UMCGameUserSettings::RegisterSettingHandlers()
 		[this](FGameplayTag& OutOptionTag) { return TryGetDisplayVSync(OutOptionTag); },
 		[this](FGameplayTag InOptionTag, bool& bOutChanged) { return TrySetDisplayVSync(InOptionTag, bOutChanged); }
 	});
+
+	// 그래픽 설정 (프리셋 ↔ 세부 품질 양방향 연동)
+	ChoiceSettingHandlerMap.Add(MCGameplayTags::SettingGraphicPreset, FChoiceSettingHandler{
+		[this](FGameplayTag& OutOptionTag) { return TryGetGraphicPreset(OutOptionTag); },
+		[this](FGameplayTag InOptionTag, bool& bOutChanged) { return TrySetGraphicPreset(InOptionTag, bOutChanged); },
+		[this]() { BroadcastGraphicSubSettingsChanged(); }
+	});
+
+	FloatSettingHandlerMap.Add(MCGameplayTags::SettingGraphicRenderScale, FFloatSettingHandler{
+		[this](float& OutValue) { return TryGetGraphicRenderScale(OutValue); },
+		[this](float InValue, bool& bOutChanged) { return TrySetGraphicRenderScale(InValue, bOutChanged); },
+		[this]() { OnSettingChanged.Broadcast(MCGameplayTags::SettingGraphicPreset); }
+	});
+
+	RegisterScalabilityQualitySetting(MCGameplayTags::SettingGraphicShadowQuality,
+		&UGameUserSettings::GetShadowQuality, &UGameUserSettings::SetShadowQuality);
+	RegisterScalabilityQualitySetting(MCGameplayTags::SettingGraphicTextureQuality,
+		&UGameUserSettings::GetTextureQuality, &UGameUserSettings::SetTextureQuality);
+	RegisterScalabilityQualitySetting(MCGameplayTags::SettingGraphicAntiAliasingQuality,
+		&UGameUserSettings::GetAntiAliasingQuality, &UGameUserSettings::SetAntiAliasingQuality);
 }
 
 void UMCGameUserSettings::RegisterFloatMemberSetting(FGameplayTag InSettingTag, float& InOutMember, TFunction<void()> InOnApplied)
@@ -374,6 +451,37 @@ void UMCGameUserSettings::RegisterBoolChoiceSetting(FGameplayTag InSettingTag, b
 				}
 			}
 			return true;
+		}
+	});
+}
+
+void UMCGameUserSettings::RegisterScalabilityQualitySetting(FGameplayTag InSettingTag, FQualityGetterFunc InGetter, FQualitySetterFunc InSetter)
+{
+	ChoiceSettingHandlerMap.Add(InSettingTag, FChoiceSettingHandler{
+		[this, InGetter](FGameplayTag& OutOptionTag)
+		{
+			return TryConvertQualityLevelToTag((this->*InGetter)(), OutOptionTag);
+		},
+		[this, InGetter, InSetter](FGameplayTag InOptionTag, bool& bOutChanged)
+		{
+			int32 TargetQuality = 0;
+			if (TryConvertTagToQualityLevel(InOptionTag, TargetQuality) == false)
+			{
+				return false;
+			}
+
+			bOutChanged = ((this->*InGetter)() != TargetQuality) || GraphicSettings.bUseCustomPreset;
+			if (bOutChanged)
+			{
+				GraphicSettings.bUseCustomPreset = false;
+				(this->*InSetter)(TargetQuality);
+				Super::ApplyNonResolutionSettings();
+			}
+			return true;
+		},
+		[this]()
+		{
+			OnSettingChanged.Broadcast(MCGameplayTags::SettingGraphicPreset);
 		}
 	});
 }
@@ -564,6 +672,100 @@ bool UMCGameUserSettings::TrySetDisplayVSync(FGameplayTag InOptionTag, bool& bOu
 	}
 
 	return true;
+}
+
+float UMCGameUserSettings::GetCurrentRenderScale() const
+{
+	return ScalabilityQuality.ResolutionQuality > 0.0f ? ScalabilityQuality.ResolutionQuality : 100.0f;
+}
+
+bool UMCGameUserSettings::TryGetGraphicPreset(FGameplayTag& OutOptionTag) const
+{
+	if (GraphicSettings.bUseCustomPreset)
+	{
+		OutOptionTag = MCGameplayTags::SettingOptionQualityCustom;
+		return true;
+	}
+
+	const int32 OverallLevel = GetOverallScalabilityLevel();
+	if (OverallLevel == INDEX_NONE)
+	{
+		OutOptionTag = MCGameplayTags::SettingOptionQualityCustom;
+		return true;
+	}
+
+	Scalability::FQualityLevels ExpectedLevels;
+	ExpectedLevels.SetFromSingleQualityLevel(OverallLevel);
+	if (FMath::RoundToInt(GetCurrentRenderScale()) != FMath::RoundToInt(ExpectedLevels.ResolutionQuality))
+	{
+		OutOptionTag = MCGameplayTags::SettingOptionQualityCustom;
+		return true;
+	}
+
+	if (TryConvertQualityLevelToTag(OverallLevel, OutOptionTag) == false)
+	{
+		OutOptionTag = MCGameplayTags::SettingOptionQualityCustom;
+	}
+
+	return true;
+}
+
+bool UMCGameUserSettings::TrySetGraphicPreset(FGameplayTag InOptionTag, bool& bOutChanged)
+{
+	if (InOptionTag.MatchesTagExact(MCGameplayTags::SettingOptionQualityCustom))
+	{
+		bOutChanged = (GraphicSettings.bUseCustomPreset == false);
+		GraphicSettings.bUseCustomPreset = true;
+		return true;
+	}
+
+	int32 TargetLevel = 0;
+	if (TryConvertTagToQualityLevel(InOptionTag, TargetLevel) == false)
+	{
+		return false;
+	}
+
+	FGameplayTag CurrentPresetTag;
+	TryGetGraphicPreset(CurrentPresetTag);
+	bOutChanged = (CurrentPresetTag.MatchesTagExact(InOptionTag) == false) || (GetOverallScalabilityLevel() != TargetLevel);
+	if (bOutChanged)
+	{
+		GraphicSettings.bUseCustomPreset = false;
+		SetOverallScalabilityLevel(TargetLevel);
+		SetResolutionScaleValueEx(FMath::RoundToFloat(ScalabilityQuality.ResolutionQuality));
+		Super::ApplyNonResolutionSettings();
+	}
+
+	return true;
+}
+
+bool UMCGameUserSettings::TryGetGraphicRenderScale(float& OutValue) const
+{
+	OutValue = FMath::RoundToFloat(GetCurrentRenderScale());
+	return true;
+}
+
+bool UMCGameUserSettings::TrySetGraphicRenderScale(float InValue, bool& bOutChanged)
+{
+	const float TargetScale = FMath::RoundToFloat(InValue);
+	bOutChanged = (FMath::IsNearlyEqual(FMath::RoundToFloat(GetCurrentRenderScale()), TargetScale) == false)
+		|| GraphicSettings.bUseCustomPreset;
+	if (bOutChanged)
+	{
+		GraphicSettings.bUseCustomPreset = false;
+		SetResolutionScaleValueEx(TargetScale);
+		Super::ApplyNonResolutionSettings();
+	}
+
+	return true;
+}
+
+void UMCGameUserSettings::BroadcastGraphicSubSettingsChanged()
+{
+	OnSettingChanged.Broadcast(MCGameplayTags::SettingGraphicRenderScale);
+	OnSettingChanged.Broadcast(MCGameplayTags::SettingGraphicShadowQuality);
+	OnSettingChanged.Broadcast(MCGameplayTags::SettingGraphicTextureQuality);
+	OnSettingChanged.Broadcast(MCGameplayTags::SettingGraphicAntiAliasingQuality);
 }
 
 void UMCGameUserSettings::ApplyGamepadVibrationIntensity()

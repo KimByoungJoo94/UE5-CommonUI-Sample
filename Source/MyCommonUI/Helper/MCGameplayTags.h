@@ -13,6 +13,13 @@ namespace MCGameplayTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingDisplayFrameRateLimit);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingDisplayVSync);
 
+	// 그래픽 설정 ID
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingGraphicPreset);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingGraphicRenderScale);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingGraphicShadowQuality);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingGraphicTextureQuality);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingGraphicAntiAliasingQuality);
+
 	// 키보드·마우스 설정 ID
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingKeyboardMouseHorizontalSensitivity);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingKeyboardMouseVerticalSensitivity);
@@ -32,6 +39,13 @@ namespace MCGameplayTags
 	// 공용 선택지 옵션
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingOptionCommonOff);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingOptionCommonOn);
+
+	// 그래픽 품질 선택지 옵션
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingOptionQualityLow);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingOptionQualityMedium);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingOptionQualityHigh);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingOptionQualityEpic);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingOptionQualityCustom);
 
 	// 창 모드 선택지 옵션
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SettingOptionWindowModeWindowed);

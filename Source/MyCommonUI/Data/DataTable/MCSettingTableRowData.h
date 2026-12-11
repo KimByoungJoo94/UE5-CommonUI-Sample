@@ -9,6 +9,7 @@ enum class EMCSettingTabType : uint8
 {
 	None,
 	Display,
+	Graphic,
 	KeyboardMouse UMETA(DisplayName = "Keyboard and Mouse"),
 	Gamepad,
 };
