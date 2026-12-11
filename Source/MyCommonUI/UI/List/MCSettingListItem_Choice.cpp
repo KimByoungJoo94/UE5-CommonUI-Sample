@@ -62,21 +62,19 @@ void UMCSettingListItem_Choice::RefreshSelection(const FMCSettingChoiceParam* In
 		return;
 	}
 
-	const int32 DefaultOptionIndex = InChoiceParam->OptionArray.IndexOfByPredicate(
-		[DefaultValue = InChoiceParam->DefaultValue](const FMCSettingChoiceOption& Option)
-		{
-			return Option.Value == DefaultValue;
-		});
+	SelectedOptionIndex = InChoiceParam->OptionArray.IsValidIndex(InChoiceParam->DefaultOptionIndex)
+		? InChoiceParam->DefaultOptionIndex
+		: 0;
 
-	SelectedOptionIndex = DefaultOptionIndex == INDEX_NONE ? 0 : DefaultOptionIndex;
-	int32 SavedValue = 0;
+	FGameplayTag SavedOptionTag;
+	const FGameplayTag SettingTag = GetSettingTag();
 	const UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get();
-	if (UserSettings && UserSettings->TryGetIntSetting(SettingTableRowName, SavedValue))
+	if (SettingTag.IsValid() && UserSettings && UserSettings->TryGetChoiceSetting(SettingTag, SavedOptionTag))
 	{
 		const int32 SavedOptionIndex = InChoiceParam->OptionArray.IndexOfByPredicate(
-			[SavedValue](const FMCSettingChoiceOption& Option)
+			[&SavedOptionTag](const FMCSettingChoiceOption& Option)
 			{
-				return Option.Value == SavedValue;
+				return Option.OptionTag.MatchesTagExact(SavedOptionTag);
 			});
 		if (SavedOptionIndex != INDEX_NONE)
 		{
@@ -139,17 +137,19 @@ void UMCSettingListItem_Choice::ApplyOptionSelection(const FMCSettingChoiceParam
 
 	if (UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get())
 	{
-		if (UserSettings->TrySetIntSetting(SettingTableRowName, SelectedOption.Value) == false)
+		const FGameplayTag SettingTag = GetSettingTag();
+		if (UserSettings->TrySetChoiceSetting(SettingTag, SelectedOption.OptionTag) == false)
 		{
 			RefreshSelection(&InChoiceParam);
-			UE_LOG(LogMyCommonUI, Warning, TEXT("선택 설정 저장 실패 [%s]"), *SettingTableRowName.ToString());
+			UE_LOG(LogMyCommonUI, Warning, TEXT("선택 설정 저장 실패 [%s / %s]"), *SettingTableRowName.ToString(), *SettingTag.ToString());
 		}
 	}
 }
 
-void UMCSettingListItem_Choice::OnUserSettingChanged(FName InPropertyName)
+void UMCSettingListItem_Choice::OnUserSettingChanged(FGameplayTag InSettingTag)
 {
-	if (InPropertyName.IsNone() == false && InPropertyName == SettingTableRowName)
+	const FGameplayTag SettingTag = GetSettingTag();
+	if (InSettingTag.IsValid() && SettingTag.IsValid() && InSettingTag.MatchesTagExact(SettingTag))
 	{
 		RefreshSelection(GetChoiceParam());
 	}

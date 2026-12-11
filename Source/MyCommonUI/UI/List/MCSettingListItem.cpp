@@ -82,6 +82,12 @@ const FMCSettingTableRowData* UMCSettingListItem::GetSettingTableRowData() const
 	return GameDataSubsystem ? GameDataSubsystem->GetDataRow<FMCSettingTableRowData>(SettingTableRowName) : nullptr;
 }
 
+FGameplayTag UMCSettingListItem::GetSettingTag() const
+{
+	const FMCSettingTableRowData* SettingTableRowData = GetSettingTableRowData();
+	return SettingTableRowData ? SettingTableRowData->SettingTag : FGameplayTag();
+}
+
 void UMCSettingListItem::UpdateNameText()
 {
 	if (SettingNameText == nullptr)

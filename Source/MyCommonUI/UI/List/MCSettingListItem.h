@@ -2,6 +2,7 @@
 
 #include "Blueprint/IUserObjectListEntry.h"
 #include "CommonButtonBase.h"
+#include "GameplayTagContainer.h"
 #include "MCSettingListItem.generated.h"
 
 class UCommonTextBlock;
@@ -23,6 +24,7 @@ protected:
 	virtual void UpdateSettingItem() {}
 
 	const FMCSettingTableRowData* GetSettingTableRowData() const;
+	FGameplayTag GetSettingTag() const;
 	void SelectAndFocusSettingItem();
 
 private:

@@ -4,10 +4,12 @@
 #include "Containers/Set.h"
 #include "Math/UnrealMathUtility.h"
 #include "Misc/DataValidation.h"
+#include "Settings/MCGameUserSettings.h"
 
 EDataValidationResult FMCSettingTableRowData::IsDataValid(FDataValidationContext& Context) const
 {
 	EDataValidationResult ValidationResult = EDataValidationResult::Valid;
+	const UMCGameUserSettings* DefaultSettings = GetDefault<UMCGameUserSettings>();
 
 	switch (EntryType)
 	{
@@ -16,6 +18,19 @@ EDataValidationResult FMCSettingTableRowData::IsDataValid(FDataValidationContext
 
 	case EMCSettingEntryType::Slider:
 	{
+		if (SettingTag.IsValid() == false)
+		{
+			Context.AddError(NSLOCTEXT("MCSettingTableRowData", "MissingSliderSettingTag", "A slider setting requires a valid SettingTag."));
+			ValidationResult = EDataValidationResult::Invalid;
+		}
+		else if (DefaultSettings && DefaultSettings->HasFloatSetting(SettingTag) == false)
+		{
+			Context.AddError(FText::Format(
+				NSLOCTEXT("MCSettingTableRowData", "UnregisteredFloatSettingTag", "SettingTag '{0}' is not registered as a float setting in UMCGameUserSettings."),
+				FText::FromName(SettingTag.GetTagName())));
+			ValidationResult = EDataValidationResult::Invalid;
+		}
+
 		if (FMath::IsFinite(SliderParam.MinValue) == false || FMath::IsFinite(SliderParam.MaxValue) == false
 			|| FMath::IsFinite(SliderParam.StepSize) == false || FMath::IsFinite(SliderParam.DefaultValue) == false)
 		{
@@ -35,6 +50,19 @@ EDataValidationResult FMCSettingTableRowData::IsDataValid(FDataValidationContext
 	case EMCSettingEntryType::StepperChoice:
 	case EMCSettingEntryType::SegmentedChoice:
 	{
+		if (SettingTag.IsValid() == false)
+		{
+			Context.AddError(NSLOCTEXT("MCSettingTableRowData", "MissingChoiceSettingTag", "A choice setting requires a valid SettingTag."));
+			ValidationResult = EDataValidationResult::Invalid;
+		}
+		else if (DefaultSettings && DefaultSettings->HasChoiceSetting(SettingTag) == false)
+		{
+			Context.AddError(FText::Format(
+				NSLOCTEXT("MCSettingTableRowData", "UnregisteredChoiceSettingTag", "SettingTag '{0}' is not registered as a choice setting in UMCGameUserSettings."),
+				FText::FromName(SettingTag.GetTagName())));
+			ValidationResult = EDataValidationResult::Invalid;
+		}
+
 		if (ChoiceParam.OptionArray.Num() < 2)
 		{
 			Context.AddError(NSLOCTEXT("MCSettingTableRowData", "TooFewChoiceOptions", "A choice needs at least two options."));
@@ -42,23 +70,32 @@ EDataValidationResult FMCSettingTableRowData::IsDataValid(FDataValidationContext
 			break;
 		}
 
-		TSet<int32> OptionValueSet;
-		OptionValueSet.Reserve(ChoiceParam.OptionArray.Num());
+		TSet<FGameplayTag> OptionTagSet;
+		OptionTagSet.Reserve(ChoiceParam.OptionArray.Num());
 		for (const FMCSettingChoiceOption& Option : ChoiceParam.OptionArray)
 		{
-			if (OptionValueSet.Contains(Option.Value))
+			if (Option.OptionTag.IsValid() == false)
 			{
-				Context.AddError(FText::Format(NSLOCTEXT("MCSettingTableRowData", "DuplicateChoiceValue", "Choice value {0} is used by more than one option."), Option.Value));
+				Context.AddError(NSLOCTEXT("MCSettingTableRowData", "InvalidChoiceOptionTag", "Every choice option requires a valid OptionTag."));
 				ValidationResult = EDataValidationResult::Invalid;
 				break;
 			}
 
-			OptionValueSet.Add(Option.Value);
+			if (OptionTagSet.Contains(Option.OptionTag))
+			{
+				Context.AddError(FText::Format(
+					NSLOCTEXT("MCSettingTableRowData", "DuplicateChoiceOptionTag", "Choice OptionTag '{0}' is used by more than one option."),
+					FText::FromName(Option.OptionTag.GetTagName())));
+				ValidationResult = EDataValidationResult::Invalid;
+				break;
+			}
+
+			OptionTagSet.Add(Option.OptionTag);
 		}
 
-		if (ValidationResult == EDataValidationResult::Valid && OptionValueSet.Contains(ChoiceParam.DefaultValue) == false)
+		if (ValidationResult == EDataValidationResult::Valid && ChoiceParam.OptionArray.IsValidIndex(ChoiceParam.DefaultOptionIndex) == false)
 		{
-			Context.AddError(NSLOCTEXT("MCSettingTableRowData", "MissingDefaultChoiceValue", "The default choice value must match an option value."));
+			Context.AddError(NSLOCTEXT("MCSettingTableRowData", "InvalidDefaultChoiceOptionIndex", "DefaultOptionIndex must be a valid index in OptionArray."));
 			ValidationResult = EDataValidationResult::Invalid;
 		}
 

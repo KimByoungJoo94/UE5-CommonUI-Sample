@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "Engine/DataTable.h"
+#include "GameplayTagContainer.h"
 #include "MCSettingTableRowData.generated.h"
 
 UENUM()
@@ -8,7 +9,6 @@ enum class EMCSettingTabType : uint8
 {
 	None,
 	Display,
-	Graphic,
 	KeyboardMouse UMETA(DisplayName = "Keyboard and Mouse"),
 	Gamepad,
 };
@@ -45,8 +45,8 @@ struct MYCOMMONUI_API FMCSettingChoiceOption
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
-	int32 Value = 0;
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI", meta = (Categories = "SettingOption"))
+	FGameplayTag OptionTag;
 
 	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
 	FText Label;
@@ -60,8 +60,8 @@ struct MYCOMMONUI_API FMCSettingChoiceParam
 	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
 	TArray<FMCSettingChoiceOption> OptionArray;
 
-	UPROPERTY(EditAnywhere, Category = "MyCommonUI")
-	int32 DefaultValue = 0;
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI", meta = (ClampMin = "0"))
+	int32 DefaultOptionIndex = 0;
 };
 
 USTRUCT(BlueprintType)
@@ -92,6 +92,9 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "MyCommonUI", meta = (EditCondition = "EntryType == EMCSettingEntryType::KeyBinding", EditConditionHides))
 	FName InputMappingName = NAME_None;
+
+	UPROPERTY(EditAnywhere, Category = "MyCommonUI", meta = (Categories = "Setting", EditCondition = "EntryType != EMCSettingEntryType::KeyBinding", EditConditionHides))
+	FGameplayTag SettingTag;
 
 	UPROPERTY(EditAnywhere, Category = "MyCommonUI", meta = (EditCondition = "EntryType == EMCSettingEntryType::Slider", EditConditionHides))
 	FMCSettingSliderParam SliderParam;

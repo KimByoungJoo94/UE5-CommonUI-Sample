@@ -29,7 +29,7 @@ private:
 	const FMCSettingChoiceParam* GetChoiceParam() const;
 	void ApplyOptionSelection(const FMCSettingChoiceParam& InChoiceParam, int32 InOptionIndex);
 	void RefreshSelection(const FMCSettingChoiceParam* InChoiceParam);
-	void OnUserSettingChanged(FName InPropertyName);
+	void OnUserSettingChanged(FGameplayTag InSettingTag);
 
 private:
 	int32 SelectedOptionIndex = INDEX_NONE;

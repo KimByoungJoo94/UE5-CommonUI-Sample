@@ -15,9 +15,10 @@ FInputActionValue UMCInputModifier_SettingDeadZone::ModifyRaw_Implementation(con
 		return CurrentValue;
 	}
 
+	const FMCGamepadSettingData& GamepadSettings = UserSettings->GetGamepadSettings();
 	float LowerThreshold = (StickType == EMCDeadZoneStick::LeftStick)
-		? UserSettings->GetGamepad_LeftStickDeadZone()
-		: UserSettings->GetGamepad_RightStickDeadZone();
+		? GamepadSettings.LeftStickDeadZone
+		: GamepadSettings.RightStickDeadZone;
 
 	LowerThreshold = FMath::Clamp(LowerThreshold, 0.0f, 1.0f);
 	const float ClampedUpperThreshold = FMath::Clamp(UpperThreshold, LowerThreshold + KINDA_SMALL_NUMBER, 1.0f);

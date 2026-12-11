@@ -13,12 +13,7 @@ class UMCRootLayout;
 class UUserWidget;
 
 /* MC 기본 템플릿과 구분 */
-enum class EMCGamepadButtonIconStyle : uint8
-{
-	Xbox = 0,
-	PlayStation = 1,
-	Nintendo = 2
-};
+enum class EMCGamepadButtonIconStyle : uint8;
 
 USTRUCT()
 struct FMCControllerInputData
@@ -78,7 +73,7 @@ public:
 	UMCRootLayout* GetRootLayout() const { return RootLayout; }
 	void PushTitleMenu();
 	void ApplyGamepadStickLayout();
-	void ApplyGamepadButtonIconStyle(int32 InIconStyle) const;
+	void ApplyGamepadButtonIconStyle(EMCGamepadButtonIconStyle InIconStyle) const;
 
 	UFUNCTION(Exec)
 	void TestVibration();

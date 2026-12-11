@@ -20,20 +20,22 @@ FInputActionValue UMCInputModifier_SettingScalar::ModifyRaw_Implementation(const
 
 	if (SensitivityType == EMCLookSensitivityType::Mouse)
 	{
-		ScalarX = UserSettings->GetKeyboardMouse_HorizontalMouseSensitivity();
-		ScalarY = UserSettings->GetKeyboardMouse_VerticalMouseSensitivity();
+		const FMCKeyboardMouseSettingData& KeyboardMouseSettings = UserSettings->GetKeyboardMouseSettings();
+		ScalarX = KeyboardMouseSettings.HorizontalMouseSensitivity;
+		ScalarY = KeyboardMouseSettings.VerticalMouseSensitivity;
 	}
 	else
 	{
-		ScalarX = UserSettings->GetGamepad_HorizontalLookSensitivity();
-		ScalarY = UserSettings->GetGamepad_VerticalLookSensitivity();
+		const FMCGamepadSettingData& GamepadSettings = UserSettings->GetGamepadSettings();
+		ScalarX = GamepadSettings.HorizontalLookSensitivity;
+		ScalarY = GamepadSettings.VerticalLookSensitivity;
 
-		if (UserSettings->GetGamepad_InvertHorizontalLook() == 1)
+		if (GamepadSettings.bInvertHorizontalLook)
 		{
 			ScalarX = -ScalarX;
 		}
 
-		if (UserSettings->GetGamepad_InvertVerticalLook() == 1)
+		if (GamepadSettings.bInvertVerticalLook)
 		{
 			ScalarY = -ScalarY;
 		}

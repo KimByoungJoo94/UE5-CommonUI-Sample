@@ -15,7 +15,7 @@ FInputActionValue UMCInputModifier_SettingResponseCurve::ModifyRaw_Implementatio
 		return CurrentValue;
 	}
 
-	const float Exponent = FMath::Max(KINDA_SMALL_NUMBER, UserSettings->GetGamepad_LookResponseExponent());
+	const float Exponent = FMath::Max(KINDA_SMALL_NUMBER, UserSettings->GetGamepadSettings().LookResponseExponent);
 	if (FMath::IsNearlyEqual(Exponent, 1.0f))
 	{
 		return CurrentValue;

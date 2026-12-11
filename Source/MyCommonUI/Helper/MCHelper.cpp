@@ -80,8 +80,3 @@ TSharedPtr<SWindow> FMCHelper::GetDisplayGameWindow()
 	const TSharedPtr<SWindow> GameWindow = GEngine->GameViewport->GetWindow();
 	return GameWindow.IsValid() && GameWindow->GetNativeWindow().IsValid() ? GameWindow : nullptr;
 }
-
-FIntPoint FMCHelper::DecodeDisplayResolution(int32 InValue)
-{
-	return FIntPoint(static_cast<uint32>(InValue) >> 16, InValue & 0xffff);
-}

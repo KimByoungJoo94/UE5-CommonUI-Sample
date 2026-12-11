@@ -32,7 +32,7 @@ private:
 	float SnapAndClampValue(float InRawValue) const;
 	void UpdateValueText(float InValue) const;
 
-	void OnUserSettingChanged(FName InPropertyName);
+	void OnUserSettingChanged(FGameplayTag InSettingTag);
 
 	UFUNCTION()
 	void OnSliderValueChanged(float InValue);

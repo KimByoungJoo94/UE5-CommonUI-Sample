@@ -257,18 +257,25 @@ void UMCSettingPanel::ResetSettingItem(const UMCSettingListItemData* InItemData,
 	}
 	case EMCSettingEntryType::Slider:
 	{
-		if (UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get())
+		if (RowData->SettingTag.IsValid())
 		{
-			UserSettings->TrySetFloatSetting(RowName, RowData->SliderParam.DefaultValue);
+			if (UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get())
+			{
+				UserSettings->TrySetFloatSetting(RowData->SettingTag, RowData->SliderParam.DefaultValue);
+			}
 		}
 		break;
 	}
 	case EMCSettingEntryType::StepperChoice:
 	case EMCSettingEntryType::SegmentedChoice:
 	{
-		if (UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get())
+		if (RowData->SettingTag.IsValid() && RowData->ChoiceParam.OptionArray.IsValidIndex(RowData->ChoiceParam.DefaultOptionIndex))
 		{
-			UserSettings->TrySetIntSetting(RowName, RowData->ChoiceParam.DefaultValue);
+			if (UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get())
+			{
+				const FGameplayTag DefaultOptionTag = RowData->ChoiceParam.OptionArray[RowData->ChoiceParam.DefaultOptionIndex].OptionTag;
+				UserSettings->TrySetChoiceSetting(RowData->SettingTag, DefaultOptionTag);
+			}
 		}
 		break;
 	}

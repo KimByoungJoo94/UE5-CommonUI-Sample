@@ -1,157 +1,82 @@
 ﻿#pragma once
 
 #include "GameFramework/GameUserSettings.h"
+#include "GameplayTagContainer.h"
+#include "Settings/MCGamepadSettingData.h"
+#include "Settings/MCKeyboardMouseSettingData.h"
+#include "Templates/Function.h"
 #include "MCGameUserSettings.generated.h"
 
-class FFloatProperty;
-class FIntProperty;
-
-// C++ 직접 접근용 읽기 전용 Getter 생성 매크로
-#define MC_SETTING_GETTER(PropertyType, PropertyName) \
-public: \
-	PropertyType Get##PropertyName() const { return PropertyName; } \
-private:
-
-// Getter 생성 + InnerSet<PropertyName>() 선언 및 후처리 자동 바인딩 (.cpp 미구현 시 빌드 에러 발생)
-#define MC_SETTING_GETTER_HOOK(PropertyType, PropertyName) \
-	MC_SETTING_GETTER(PropertyType, PropertyName) \
-	void InnerSet##PropertyName(); \
-	static inline const bool bInnerSetRegistered_##PropertyName = RegisterInnerSet(TEXT(#PropertyName), &UMCGameUserSettings::InnerSet##PropertyName);
-
-// 사용자 게임 설정 통합 관리 클래스 (GameUserSettings.ini 자동 저장·로드 및 프로퍼티 O(1) 캐싱 접근 제공)
+// 사용자 게임 설정 통합 관리 클래스 (엔진 기본 설정 직결 + 도메인별 커스텀 설정 구조체 및 GameplayTag 핸들러 제공)
 UCLASS(Config = GameUserSettings, ConfigDoNotCheckDefaults)
 class MYCOMMONUI_API UMCGameUserSettings : public UGameUserSettings
 {
 	GENERATED_BODY()
 
 private:
-	using FInnerSetFunc = void(UMCGameUserSettings::*)();
-
-	struct FCachedFloatSetting
+	struct FFloatSettingHandler
 	{
-		const FFloatProperty* Property = nullptr;
-		FInnerSetFunc InnerSetFunc = nullptr;
+		TFunction<bool(float& /*OutValue*/)> Getter;
+		TFunction<bool(float /*InValue*/, bool& /*bOutChanged*/)> Setter;
 	};
 
-	struct FCachedIntSetting
+	struct FChoiceSettingHandler
 	{
-		const FIntProperty* Property = nullptr;
-		FInnerSetFunc InnerSetFunc = nullptr;
+		TFunction<bool(FGameplayTag& /*OutOptionTag*/)> Getter;
+		TFunction<bool(FGameplayTag /*InOptionTag*/, bool& /*bOutChanged*/)> Setter;
 	};
 
 public:
 	UMCGameUserSettings();
-	virtual void PostInitProperties() override;
 	virtual void SetToDefaults() override;
 	virtual void ApplyNonResolutionSettings() override;
 
 	static UMCGameUserSettings* Get();
-	static bool HasFloatSettingProperty(FName InPropertyName);
-	static bool HasIntSettingProperty(FName InPropertyName);
 
-	bool TryGetFloatSetting(FName InPropertyName, float& OutValue) const;
-	bool TrySetFloatSetting(FName InPropertyName, float InValue);
-	bool TryGetIntSetting(FName InPropertyName, int32& OutValue) const;
-	bool TrySetIntSetting(FName InPropertyName, int32 InValue);
+	const FMCKeyboardMouseSettingData& GetKeyboardMouseSettings() const { return KeyboardMouseSettings; }
+	const FMCGamepadSettingData& GetGamepadSettings() const { return GamepadSettings; }
 
-	DECLARE_MULTICAST_DELEGATE_OneParam(FOnSettingChanged, FName /*InPropertyName*/);
+	bool HasFloatSetting(FGameplayTag InSettingTag) const;
+	bool HasChoiceSetting(FGameplayTag InSettingTag) const;
+
+	bool TryGetFloatSetting(FGameplayTag InSettingTag, float& OutValue) const;
+	bool TrySetFloatSetting(FGameplayTag InSettingTag, float InValue);
+
+	bool TryGetChoiceSetting(FGameplayTag InSettingTag, FGameplayTag& OutOptionTag) const;
+	bool TrySetChoiceSetting(FGameplayTag InSettingTag, FGameplayTag InOptionTag);
+
+	DECLARE_MULTICAST_DELEGATE_OneParam(FOnSettingChanged, FGameplayTag /*InSettingTag*/);
 
 public:
 	FOnSettingChanged OnSettingChanged;
 
 private:
-	static bool RegisterInnerSet(const TCHAR* InPropertyName, FInnerSetFunc InFunc);
-	static FInnerSetFunc FindInnerSet(FName InPropertyName);
+	void EnsureSettingHandlersRegistered() const;
+	void RegisterSettingHandlers();
+	void RegisterFloatMemberSetting(FGameplayTag InSettingTag, float& InOutMember, TFunction<void()> InOnApplied = nullptr);
+	void RegisterBoolChoiceSetting(FGameplayTag InSettingTag, bool& InOutMember, TFunction<void()> InOnApplied = nullptr);
 
-	void CacheSettings();
-	const FCachedFloatSetting* FindCachedFloatSetting(FName InPropertyName) const;
-	const FCachedIntSetting* FindCachedIntSetting(FName InPropertyName) const;
+	bool TryGetDisplayWindowMode(FGameplayTag& OutOptionTag) const;
+	bool TrySetDisplayWindowMode(FGameplayTag InOptionTag, bool& bOutChanged);
+	bool TryGetDisplayResolution(FGameplayTag& OutOptionTag) const;
+	bool TrySetDisplayResolution(FGameplayTag InOptionTag, bool& bOutChanged);
+	bool TryGetDisplayFrameRateLimit(FGameplayTag& OutOptionTag) const;
+	bool TrySetDisplayFrameRateLimit(FGameplayTag InOptionTag, bool& bOutChanged);
+	bool TryGetDisplayVSync(FGameplayTag& OutOptionTag) const;
+	bool TrySetDisplayVSync(FGameplayTag InOptionTag, bool& bOutChanged);
+
+	void ApplyGamepadVibrationIntensity();
+	void ApplyGamepadStickLayout();
+	void ApplyGamepadButtonIconStyle();
 
 private:
-	TMap<FName, FCachedFloatSetting> CachedFloatSettingMap;
-	TMap<FName, FCachedIntSetting> CachedIntSettingMap;
+	mutable bool bSettingHandlersRegistered = false;
+	TMap<FGameplayTag, FFloatSettingHandler> FloatSettingHandlerMap;
+	TMap<FGameplayTag, FChoiceSettingHandler> ChoiceSettingHandlerMap;
 
 	UPROPERTY(Config)
-	float KeyboardMouse_HorizontalMouseSensitivity = 1.0f;
-	MC_SETTING_GETTER(float, KeyboardMouse_HorizontalMouseSensitivity)
+	FMCKeyboardMouseSettingData KeyboardMouseSettings;
 
 	UPROPERTY(Config)
-	float KeyboardMouse_VerticalMouseSensitivity = 1.0f;
-	MC_SETTING_GETTER(float, KeyboardMouse_VerticalMouseSensitivity)
-
-	UPROPERTY(Config)
-	float Gamepad_HorizontalLookSensitivity = 1.0f;
-	MC_SETTING_GETTER(float, Gamepad_HorizontalLookSensitivity)
-
-	UPROPERTY(Config)
-	float Gamepad_VerticalLookSensitivity = 1.0f;
-	MC_SETTING_GETTER(float, Gamepad_VerticalLookSensitivity)
-
-	UPROPERTY(Config)
-	float Gamepad_LeftStickDeadZone = 0.2f;
-	MC_SETTING_GETTER(float, Gamepad_LeftStickDeadZone)
-
-	UPROPERTY(Config)
-	float Gamepad_RightStickDeadZone = 0.2f;
-	MC_SETTING_GETTER(float, Gamepad_RightStickDeadZone)
-
-	UPROPERTY(Config)
-	float Gamepad_VibrationIntensity = 1.0f;
-	MC_SETTING_GETTER_HOOK(float, Gamepad_VibrationIntensity)
-
-	UPROPERTY(Config)
-	float Gamepad_LookResponseExponent = 1.0f;
-	MC_SETTING_GETTER(float, Gamepad_LookResponseExponent)
-
-	UPROPERTY(Config)
-	int32 Gamepad_InvertVerticalLook = 0;
-	MC_SETTING_GETTER(int32, Gamepad_InvertVerticalLook)
-
-	UPROPERTY(Config)
-	int32 Gamepad_InvertHorizontalLook = 0;
-	MC_SETTING_GETTER(int32, Gamepad_InvertHorizontalLook)
-
-	UPROPERTY(Config)
-	int32 Gamepad_StickLayout = 0;
-	MC_SETTING_GETTER_HOOK(int32, Gamepad_StickLayout)
-
-	UPROPERTY(Config)
-	int32 Gamepad_ButtonIconStyle = 0;
-	MC_SETTING_GETTER_HOOK(int32, Gamepad_ButtonIconStyle)
-
-	UPROPERTY(Config)
-	int32 Display_WindowMode = EWindowMode::Windowed;
-	MC_SETTING_GETTER_HOOK(int32, Display_WindowMode)
-
-	UPROPERTY(Config)
-	int32 Display_Resolution = (1920 << 16) | 1080;
-	MC_SETTING_GETTER_HOOK(int32, Display_Resolution)
-
-	UPROPERTY(Config)
-	int32 Display_FrameRateLimit = 60;
-	MC_SETTING_GETTER_HOOK(int32, Display_FrameRateLimit)
-
-	UPROPERTY(Config)
-	int32 Display_VSync = 0;
-	MC_SETTING_GETTER_HOOK(int32, Display_VSync)
-
-	UPROPERTY(Config)
-	int32 Graphic_Preset = 3;
-	MC_SETTING_GETTER_HOOK(int32, Graphic_Preset)
-
-	UPROPERTY(Config)
-	float Graphic_RenderScale = 100.0f;
-	MC_SETTING_GETTER_HOOK(float, Graphic_RenderScale)
-
-	UPROPERTY(Config)
-	int32 Graphic_ShadowQuality = 3;
-	MC_SETTING_GETTER_HOOK(int32, Graphic_ShadowQuality)
-
-	UPROPERTY(Config)
-	int32 Graphic_TextureQuality = 3;
-	MC_SETTING_GETTER_HOOK(int32, Graphic_TextureQuality)
-
-	UPROPERTY(Config)
-	int32 Graphic_AntiAliasingQuality = 3;
-	MC_SETTING_GETTER_HOOK(int32, Graphic_AntiAliasingQuality)
+	FMCGamepadSettingData GamepadSettings;
 };

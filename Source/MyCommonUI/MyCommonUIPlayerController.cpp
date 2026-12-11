@@ -112,8 +112,9 @@ void AMyCommonUIPlayerController::ReceivedPlayer()
 	{
 		if (const UMCGameUserSettings* GameUserSettings = UMCGameUserSettings::Get())
 		{
-			ForceFeedbackScale = FMath::Clamp(GameUserSettings->GetGamepad_VibrationIntensity(), 0.0f, 1.0f);
-			ApplyGamepadButtonIconStyle(GameUserSettings->GetGamepad_ButtonIconStyle());
+			const FMCGamepadSettingData& GamepadSettings = GameUserSettings->GetGamepadSettings();
+			ForceFeedbackScale = FMath::Clamp(GamepadSettings.VibrationIntensity, 0.0f, 1.0f);
+			ApplyGamepadButtonIconStyle(GamepadSettings.ButtonIconStyle);
 		}
 	}
 
@@ -150,7 +151,7 @@ void AMyCommonUIPlayerController::ApplyGamepadStickLayout()
 		return;
 	}
 
-	const bool bSwapSticks = UserSettings->GetGamepad_StickLayout() == 1;
+	const bool bSwapSticks = UserSettings->GetGamepadSettings().StickLayout == EMCGamepadStickLayout::Swapped;
 	if (bSwapSticks && SwappedStickMappingContext == nullptr)
 	{
 		CreateSwappedStickMappingContext(*InputSubsystem);
@@ -176,7 +177,7 @@ void AMyCommonUIPlayerController::ApplyGamepadStickLayout()
 	}
 }
 
-void AMyCommonUIPlayerController::ApplyGamepadButtonIconStyle(int32 InIconStyle) const
+void AMyCommonUIPlayerController::ApplyGamepadButtonIconStyle(EMCGamepadButtonIconStyle InIconStyle) const
 {
 	UCommonInputSubsystem* CommonInputSubsystem = ULocalPlayer::GetSubsystem<UCommonInputSubsystem>(GetLocalPlayer());
 	const UCommonInputPlatformSettings* PlatformSettings = UCommonInputPlatformSettings::Get();
@@ -188,12 +189,13 @@ void AMyCommonUIPlayerController::ApplyGamepadButtonIconStyle(int32 InIconStyle)
 	FName GamepadName = FCommonInputDefaults::GamepadGeneric;
 	switch (InIconStyle)
 	{
-	case static_cast<int32>(EMCGamepadButtonIconStyle::PlayStation):
+	case EMCGamepadButtonIconStyle::PlayStation:
 		GamepadName = FName(TEXT("PlayStation"));
 		break;
-	case static_cast<int32>(EMCGamepadButtonIconStyle::Nintendo):
+	case EMCGamepadButtonIconStyle::Nintendo:
 		GamepadName = FName(TEXT("Nintendo"));
 		break;
+	case EMCGamepadButtonIconStyle::Xbox:
 	default:
 		break;
 	}

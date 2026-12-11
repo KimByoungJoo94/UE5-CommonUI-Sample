@@ -89,9 +89,13 @@ void UMCSettingListItem_Slider::UpdateSettingItem()
 	}
 
 	float InitialValue = SliderParam.DefaultValue;
-	if (const UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get())
+	const FGameplayTag SettingTag = SettingTableRowData->SettingTag;
+	if (SettingTag.IsValid())
 	{
-		UserSettings->TryGetFloatSetting(SettingTableRowName, InitialValue);
+		if (const UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get())
+		{
+			UserSettings->TryGetFloatSetting(SettingTag, InitialValue);
+		}
 	}
 
 	ApplySliderValue(InitialValue, false);
@@ -149,9 +153,10 @@ void UMCSettingListItem_Slider::ApplySliderValue(float InRawValue, bool bInNotif
 	{
 		if (UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get())
 		{
-			if (UserSettings->TrySetFloatSetting(SettingTableRowName, CurrentValue) == false)
+			const FGameplayTag SettingTag = GetSettingTag();
+			if (UserSettings->TrySetFloatSetting(SettingTag, CurrentValue) == false)
 			{
-				UE_LOG(LogMyCommonUI, Warning, TEXT("슬라이더 설정 반영 실패 [%s]: 일치하는 Config float 프로퍼티가 없습니다."), *SettingTableRowName.ToString());
+				UE_LOG(LogMyCommonUI, Warning, TEXT("슬라이더 설정 반영 실패 [%s / %s]"), *SettingTableRowName.ToString(), *SettingTag.ToString());
 			}
 		}
 	}
@@ -219,9 +224,10 @@ void UMCSettingListItem_Slider::OnSliderMouseCaptureBegin()
 	SelectAndFocusSettingItem();
 }
 
-void UMCSettingListItem_Slider::OnUserSettingChanged(FName InPropertyName)
+void UMCSettingListItem_Slider::OnUserSettingChanged(FGameplayTag InSettingTag)
 {
-	if (InPropertyName.IsNone() || InPropertyName != SettingTableRowName)
+	const FGameplayTag SettingTag = GetSettingTag();
+	if (InSettingTag.IsValid() == false || SettingTag.IsValid() == false || InSettingTag.MatchesTagExact(SettingTag) == false)
 	{
 		return;
 	}
@@ -229,7 +235,7 @@ void UMCSettingListItem_Slider::OnUserSettingChanged(FName InPropertyName)
 	float SavedValue = CurrentValue;
 	if (const UMCGameUserSettings* UserSettings = UMCGameUserSettings::Get())
 	{
-		if (UserSettings->TryGetFloatSetting(SettingTableRowName, SavedValue))
+		if (UserSettings->TryGetFloatSetting(SettingTag, SavedValue))
 		{
 			ApplySliderValue(SavedValue, false);
 		}
