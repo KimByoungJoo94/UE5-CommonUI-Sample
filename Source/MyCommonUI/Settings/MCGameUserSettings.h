@@ -134,4 +134,24 @@ private:
 	UPROPERTY(Config)
 	int32 Display_VSync = 0;
 	MC_SETTING_GETTER_HOOK(int32, Display_VSync)
+
+	UPROPERTY(Config)
+	int32 Graphic_Preset = 3;
+	MC_SETTING_GETTER_HOOK(int32, Graphic_Preset)
+
+	UPROPERTY(Config)
+	float Graphic_RenderScale = 100.0f;
+	MC_SETTING_GETTER_HOOK(float, Graphic_RenderScale)
+
+	UPROPERTY(Config)
+	int32 Graphic_ShadowQuality = 3;
+	MC_SETTING_GETTER_HOOK(int32, Graphic_ShadowQuality)
+
+	UPROPERTY(Config)
+	int32 Graphic_TextureQuality = 3;
+	MC_SETTING_GETTER_HOOK(int32, Graphic_TextureQuality)
+
+	UPROPERTY(Config)
+	int32 Graphic_AntiAliasingQuality = 3;
+	MC_SETTING_GETTER_HOOK(int32, Graphic_AntiAliasingQuality)
 };

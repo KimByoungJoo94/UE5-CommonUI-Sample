@@ -52,6 +52,11 @@ void UMCGameUserSettings::SetToDefaults()
 	Display_Resolution = (1920 << 16) | 1080;
 	Display_FrameRateLimit = 60;
 	Display_VSync = 0;
+	Graphic_Preset = 3;
+	Graphic_RenderScale = 100.0f;
+	Graphic_ShadowQuality = 3;
+	Graphic_TextureQuality = 3;
+	Graphic_AntiAliasingQuality = 3;
 
 	SetFullscreenMode(EWindowMode::Windowed);
 	SetScreenResolution(FMCHelper::DecodeDisplayResolution(Display_Resolution));
@@ -62,11 +67,16 @@ void UMCGameUserSettings::ApplyNonResolutionSettings()
 {
 	SetFrameRateLimit(static_cast<float>(Display_FrameRateLimit));
 	SetVSyncEnabled(Display_VSync != 0);
+	SetOverallScalabilityLevel(Graphic_Preset);
+	SetResolutionScaleValueEx(Graphic_RenderScale);
+	SetShadowQuality(Graphic_ShadowQuality);
+	SetTextureQuality(Graphic_TextureQuality);
+	SetAntiAliasingQuality(Graphic_AntiAliasingQuality);
 	Super::ApplyNonResolutionSettings();
 
 	for (const TPair<FName, FCachedFloatSetting>& Pair : CachedFloatSettingMap)
 	{
-		if (Pair.Value.InnerSetFunc)
+		if (Pair.Value.InnerSetFunc && Pair.Value.InnerSetFunc != &ThisClass::InnerSetGraphic_RenderScale)
 		{
 			(this->*(Pair.Value.InnerSetFunc))();
 		}
@@ -78,7 +88,11 @@ void UMCGameUserSettings::ApplyNonResolutionSettings()
 			&& Pair.Value.InnerSetFunc != &ThisClass::InnerSetDisplay_WindowMode
 			&& Pair.Value.InnerSetFunc != &ThisClass::InnerSetDisplay_Resolution
 			&& Pair.Value.InnerSetFunc != &ThisClass::InnerSetDisplay_FrameRateLimit
-			&& Pair.Value.InnerSetFunc != &ThisClass::InnerSetDisplay_VSync)
+			&& Pair.Value.InnerSetFunc != &ThisClass::InnerSetDisplay_VSync
+			&& Pair.Value.InnerSetFunc != &ThisClass::InnerSetGraphic_Preset
+			&& Pair.Value.InnerSetFunc != &ThisClass::InnerSetGraphic_ShadowQuality
+			&& Pair.Value.InnerSetFunc != &ThisClass::InnerSetGraphic_TextureQuality
+			&& Pair.Value.InnerSetFunc != &ThisClass::InnerSetGraphic_AntiAliasingQuality)
 		{
 			(this->*(Pair.Value.InnerSetFunc))();
 		}
@@ -206,7 +220,9 @@ bool UMCGameUserSettings::TrySetIntSetting(FName InPropertyName, int32 InValue)
 	}
 
 	const int32 CurrentValue = CachedSetting->Property->GetPropertyValue_InContainer(this);
-	if (CurrentValue != InValue || bDisplayChanged)
+	const bool bReapplyGraphicPreset = CachedSetting->InnerSetFunc == &ThisClass::InnerSetGraphic_Preset
+		&& GetOverallScalabilityLevel() != InValue;
+	if (CurrentValue != InValue || bDisplayChanged || bReapplyGraphicPreset)
 	{
 		CachedSetting->Property->SetPropertyValue_InContainer(this, InValue);
 
@@ -416,6 +432,51 @@ void UMCGameUserSettings::InnerSetDisplay_FrameRateLimit()
 void UMCGameUserSettings::InnerSetDisplay_VSync()
 {
 	SetVSyncEnabled(Display_VSync != 0);
+	
+	Super::ApplyNonResolutionSettings();
+}
+
+void UMCGameUserSettings::InnerSetGraphic_Preset()
+{
+	SetOverallScalabilityLevel(Graphic_Preset);
+	Graphic_RenderScale = ScalabilityQuality.ResolutionQuality;
+	Graphic_ShadowQuality = GetShadowQuality();
+	Graphic_TextureQuality = GetTextureQuality();
+	Graphic_AntiAliasingQuality = GetAntiAliasingQuality();
+
+	SetResolutionScaleValueEx(Graphic_RenderScale);
+	Super::ApplyNonResolutionSettings();
+
+	OnSettingChanged.Broadcast(GET_MEMBER_NAME_CHECKED(ThisClass, Graphic_RenderScale));
+	OnSettingChanged.Broadcast(GET_MEMBER_NAME_CHECKED(ThisClass, Graphic_ShadowQuality));
+	OnSettingChanged.Broadcast(GET_MEMBER_NAME_CHECKED(ThisClass, Graphic_TextureQuality));
+	OnSettingChanged.Broadcast(GET_MEMBER_NAME_CHECKED(ThisClass, Graphic_AntiAliasingQuality));
+}
+
+void UMCGameUserSettings::InnerSetGraphic_RenderScale()
+{
+	SetResolutionScaleValueEx(Graphic_RenderScale);
+	
+	Super::ApplyNonResolutionSettings();
+}
+
+void UMCGameUserSettings::InnerSetGraphic_ShadowQuality()
+{
+	SetShadowQuality(Graphic_ShadowQuality);
+	
+	Super::ApplyNonResolutionSettings();
+}
+
+void UMCGameUserSettings::InnerSetGraphic_TextureQuality()
+{
+	SetTextureQuality(Graphic_TextureQuality);
+	
+	Super::ApplyNonResolutionSettings();
+}
+
+void UMCGameUserSettings::InnerSetGraphic_AntiAliasingQuality()
+{
+	SetAntiAliasingQuality(Graphic_AntiAliasingQuality);
 	
 	Super::ApplyNonResolutionSettings();
 }
